@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Goal: re-implement [Gentle-AI](./upstream/gentle-ai.md), together with the workflow enforcement of its companion [gentle-shell](./upstream/gentle-shell.md), as a single Claude Code plugin with **zero third-party dependencies**. Product phase 1 delivers ODD (Organic Driven Development); product phase 2 delivers RDD (Receipt-Driven Development). Engram and CodeGraph are replaced by native components.
+Goal: re-implement [Gentle-AI](./upstream/gentle-ai.md), together with the workflow enforcement of its companion [gentle-shell](./upstream/gentle-shell.md), as a single Claude Code plugin with **zero third-party dependencies**. Product phase 1 delivers ODD (Organic Driven Development); product phase 2 delivers RDD (Receipt-Driven Development). Engram is replaced by native memory. CodeGraph is not replaced: a spike showed Claude Code's own search answers structural questions accurately for a few thousand tokens ([M3](./decisions/m3-search-spike.md)).
 
 The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<command>`. A vernier scale gives a precise reading on top of a coarse one, as ODD adds method on top of an agent that already works.
 
@@ -12,7 +12,7 @@ The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<c
    - `git`, which ODD already requires.
 
    Not allowed: npm or pip packages, downloaded binaries, Python or Node as a runtime, network services, telemetry.
-2. **The mods runtime is the engine.** Mod code is JavaScript that runs inside Claude Code. It reaches files through `$.fs`, git through `$.process.run`, persistent state through `$.store`, and registers tools Claude can call with `$.tool.register`. That replaces the Go binary, the Engram MCP server and the CodeGraph npm package.
+2. **The mods runtime is the engine.** Mod code is JavaScript that runs inside Claude Code. It reaches files through `$.fs`, git through `$.process.run`, persistent state through `$.store`, and registers tools Claude can call with `$.tool.register`. That replaces the Go binary and the Engram MCP server.
 3. **Installed only as a plugin.** Nothing is written into `~/.claude/CLAUDE.md` or `settings.json`. Instructions reach the model through mod `prompt.section` or `SessionStart` context ([components: memory and rules](./plugins/components.md#memory-and-rules)).
 4. **No permission bypass.** Unlike upstream, the plugin never sets `bypassPermissions`. It may document recommended allow rules ([permissions](./claude-code/permissions.md)).
 5. **Rewritten, not copied.** We re-express upstream behaviour in our own words and code. Upstream is MIT; credit it in the README.
@@ -32,7 +32,7 @@ The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<c
 | `gentle-ai review assess` risk classifier (`risk.go`) | Mod tool `risk_assess`: git diff through `$.process.run`, path and content token rules re-implemented in JS | M1 |
 | Engram MCP (SQLite + FTS5) | Mod tools `mem_*`, JSON/JSONL storage through `$.fs`, an in-JS inverted index (BM25) | M2 |
 | Engram protocol in CLAUDE.md | Injected memory section plus a `memory-protocol` skill | M2 |
-| CodeGraph (npm, `.codegraph/`) | Mod tools `code_*`: a lexical symbol, reference and import index under `.vernier/index/` | M3 |
+| CodeGraph (npm, `.codegraph/`) | Not replaced: Claude Code's Grep (ripgrep), Glob and Read, measured as accurate and cheap enough ([M3](./decisions/m3-search-spike.md)) | M3 (cancelled) |
 | Judgment Day (`jd-judge-a/b`, `jd-fix-agent`) | Plugin agents plus a `judgment-day` skill | M4 |
 | `work-unit-commits`, `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `skill-creator` | Plugin skills, rewritten | M1, M4 |
 | Skill registry refresh hook | Not needed: Claude Code discovers plugin skills itself | — |
@@ -116,9 +116,9 @@ Evals `about-tool`, `question-read-only`, `ambiguous-intent`, `small-risk-line`,
 
 ### M3 — Native code index (CodeGraph replacement)
 
-Parsers such as tree-sitter would be a dependency, so the index is lexical: per-language rules for definitions, imports and references. It is less precise than a real parser, and its limits are documented.
+Parsers such as tree-sitter would be a dependency, so the index was to be lexical: per-language rules for definitions, imports and references.
 
-**Status: in progress.** Done: 3.1, the inventory, the index location per worktree and its exclude line ([decision](./decisions/m3-inventory.md)).
+**Status: cancelled (2026-12-08).** The 3.4 benchmark was run first, against Grep alone, as a spike: 120 runs over 20 structural questions on a Go and a TypeScript repository. Haiku and Sonnet answered 118 correctly, falling for no trap, and the whole exploration added 2k to 8k tokens per question, so an index could save at most a few thousand ([decision](./decisions/m3-search-spike.md)). 3.1 was built and then removed; its probe findings are kept ([decision](./decisions/m3-inventory.md)). 3.2 to 3.5 are cancelled.
 
 | # | Task | Acceptance |
 |---|---|---|
@@ -133,11 +133,11 @@ Parsers such as tree-sitter would be a dependency, so the index is lexical: per-
 | # | Task | Acceptance |
 |---|---|---|
 | 4.1 | Memory mirror of the feature document under `odd/<feature>/tasks` (the file wins on conflict), and resume through memory then file | Eval: a resume in a new session picks the next unfinished task |
-| 4.2 | Judgment Day: `jd-judge-a`, `jd-judge-b` (blind, read-only, with `mem_search` and `code_*`), `jd-fix-agent`, and the `judgment-day` skill (explicit trigger only, at most 2 rounds). Use gentle-shell's newer `judgment-day` text as the reference (sweep budget, frozen-ID re-judgment, severity vocabulary) | Eval on a seeded-bug fixture: both judges find it; the fix needs user approval |
+| 4.2 | Judgment Day: `jd-judge-a`, `jd-judge-b` (blind, read-only, with `mem_search`), `jd-fix-agent`, and the `judgment-day` skill (explicit trigger only, at most 2 rounds). Use gentle-shell's newer `judgment-day` text as the reference (sweep budget, frozen-ID re-judgment, severity vocabulary) | Eval on a seeded-bug fixture: both judges find it; the fix needs user approval |
 | 4.3 | Remaining skills, rewritten: `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `systemic-issue-triage` | One eval each |
 | 4.4 | Mod UI: an `AbovePrompt` band (feature, current task, last Risk line); a Changes pane (git status and diffs for the repo and its worktrees); an ODD tasks pane rendering `odd/tasks/*.md`, amber when the plan goes stale; an `AgentRow` decoration | Visible in the terminal; nothing breaks in `-p` |
 
-**Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; the explorer uses the index; Judgment Day works; all tests and evals pass.
+**Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; Judgment Day works; all tests and evals pass.
 
 ### M5 — RDD (product phase 2)
 
@@ -169,7 +169,6 @@ The design follows gentle-shell's newer RDD semantics (contract `review-integrat
 | Mods do not run in WSL or SSH desktop sessions | [M0.5](./decisions/m0-degraded-mode.md) degraded mode: instructions through the `SessionStart` hook, no tools or guards; each tool needs a stated fallback |
 | Handler time and size limits (10 s of the hook's own CPU time, 4 MiB per file) | Shards under 3 MiB, chunked indexing, `next.budget.remainingMs` checks ([M0.3](./decisions/m0-runtime-limits.md)) |
 | User-tier mods cannot change the system prompt (`cc-plugin-sec-default`) | The core goes through `SessionStart`, agents carry their own rules ([M0.4](./decisions/m0-instruction-delivery.md)) |
-| A lexical index is less precise than CodeGraph | Measured precision, documented limits, Grep fallback guidance |
 | Prompt behaviour regressions | An eval suite per behaviour, run before each release |
 | RDD complexity and security | Threat model first (M5.1); scope deliberately smaller than upstream |
 | Upstream keeps moving | Snapshot hash in the analysis page plus a drift check (M6) |

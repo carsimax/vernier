@@ -1,6 +1,6 @@
 # Vernier
 
-A Claude Code plugin that brings a disciplined engineering workflow (ODD, then RDD), native memory and a native code index, with zero third-party dependencies. Work in progress; see the [roadmap](./docs/roadmap.md).
+A Claude Code plugin that brings a disciplined engineering workflow (ODD, then RDD), and native memory, with zero third-party dependencies. Work in progress; see the [roadmap](./docs/roadmap.md).
 
 Inspired by [Gentle-AI](https://github.com/Gentleman-Programming/gentle-ai) and [gentle-shell](https://github.com/Gentleman-Programming/gentle-shell) (both MIT), rewritten from scratch as a Claude Code plugin. Parts are adapted from [cds-skills](https://github.com/carsimax/cds-skills) (MIT, same author).
 

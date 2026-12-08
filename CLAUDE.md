@@ -4,11 +4,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 # Vernier
 
-This repository is Vernier (plugin id `vernier`; commands appear as `/vernier:<command>`), a Claude Code plugin under construction. It re-implements Gentle-AI's engineering workflow (ODD in product phase 1, RDD in phase 2) plus native memory and a native code index. Plan: `docs/roadmap.md` (milestones M0–M6).
+This repository is Vernier (plugin id `vernier`; commands appear as `/vernier:<command>`), a Claude Code plugin under construction. It re-implements Gentle-AI's engineering workflow (ODD in product phase 1, RDD in phase 2) plus native memory. Plan: `docs/roadmap.md` (milestones M0–M6).
 
 ## Current state
 
-Milestones M0, M1 and M2 (native memory) are done (`docs/decisions/m0-*.md`, `m1-*.md`, `m2-*.md`). M3 (native code index) is in progress. The repository root is a marketplace (`.claude-plugin/marketplace.json`), and the plugin lives in `plugins/vernier/`: manifest, `hooks/vernier.js` (the mod), `instructions/core.md` (the always-on core, injected by a `SessionStart` hook and locked by `tests/core.lock`), `tests/`, `evals/`.
+Milestones M0, M1 and M2 (native memory) are done (`docs/decisions/m0-*.md`, `m1-*.md`, `m2-*.md`). M3 (native code index) was cancelled after a spike (`docs/decisions/m3-search-spike.md`); M4 (ODD integration) is next. The repository root is a marketplace (`.claude-plugin/marketplace.json`), and the plugin lives in `plugins/vernier/`: manifest, `hooks/vernier.js` (the mod), `instructions/core.md` (the always-on core, injected by a `SessionStart` hook and locked by `tests/core.lock`), `tests/`, `evals/`.
 
 ```sh
 scripts/check.sh                          # validate --strict, mod tests, core digest lock

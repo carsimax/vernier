@@ -1,6 +1,8 @@
 # Decision: code index inventory and location (M3.1)
 
-Status: accepted (2026-12-08). Probed on Claude Code 2.1.339 with git 2.56.
+Status: superseded (2026-12-08). Probed on Claude Code 2.1.339 with git 2.56.
+
+**Revised 2026-12-08:** the code index is cancelled ([m3-search-spike.md](./m3-search-spike.md)), and the code below was removed. The probe findings in the first table still hold and are why `mem_export` writes to the session's own worktree ([m2-share.md](./m2-share.md#two-tools-run-only-when-the-user-asks)).
 
 ## Question
 
