@@ -9,6 +9,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Roadmap](./roadmap.md) | Milestones M0–M6: ODD (phase 1), RDD (phase 2), native memory and code index |
 | [Upstream: Gentle-AI](./upstream/gentle-ai.md) | What upstream is, ODD, RDD, Engram, CodeGraph, dependencies |
 | [Upstream: gentle-shell](./upstream/gentle-shell.md) | The Pi-based agent workspace: runtime ODD enforcement, newer RDD semantics, UI |
+| [Upstream: cds-skills](./upstream/cds-skills.md) | The author's earlier Claude Code plugin: agents, skills, deterministic hooks and evals to port (Vernier's plan wins on conflicts) |
 | [Decision: agent models](./decisions/agent-models.md) | Model per agent, who chooses it (static default plus mod-enforced escalation), default-effort policy |
 
 ## Plugins
