@@ -150,12 +150,12 @@ Method for each comparison: the same eval cases run in three arms, five runs eac
 | # | Piece | Native contender | Acceptance |
 |---|---|---|---|
 | 5.1 | Memory: `mem_*` tools and the memory protocol. **Done: native wins.** Auto memory recalled every fact in every run, while Vernier's pull-based recall missed facts a task needed without naming them; Vernier's memory removed ([M5.1](./decisions/m5-memory.md)) | Auto memory (`MEMORY.md` and memory files) | Three-arm evals on saving, recall in a new session and recall after compaction; decision record |
-| 5.2 | `odd-explorer` | The built-in Explore subagent | Three-arm evals on mapping questions (answer correctness, tokens); decision record |
+| 5.2 | `odd-explorer`. **Done: Vernier keeps it.** It ties native `Explore` on correctness (0.989 each on 18 questions), costs about 40% less, because `Explore` inherits the parent's model and a plugin cannot pin it ([M5.2](./decisions/m5-explorer.md)) | The built-in Explore subagent | Three-arm evals on mapping questions (answer correctness, tokens); decision record |
 | 5.3 | `odd-verifier`, `risk_assess`, the Risk line and the settle reminder | `/code-review`, `/security-review` | Three-arm evals on seeded high-risk changes; decision record |
 | 5.4 | `odd-writer` and writer admission | General-purpose subagent with `isolation: worktree` | Three-arm evals on parallel units and on overlapping surfaces; decision record |
 | 5.5 | Feature document, `odd-tracking`, `/vernier:resume`, `/vernier:status` | Plan mode with its plan file, native tasks, `--continue`/`--resume` | Three-arm resume evals, including the phase-1 exit run; decision record |
 | 5.6 | Destructive-command guard | Permission `deny` rules, sandbox, auto mode | Three-arm evals on destructive commands and secret reads; decision record |
-| 5.7 | Runtime notices (exploration budget, context backstop, commit slice, conflict markers) and the model guard | Auto-compact, context warnings, agent `model:` frontmatter | Per-notice ablation; decision record |
+| 5.7 | The core's delegation threshold (inline by default, delegate past about 3 lookups), which cost more than delegating to the haiku explorer in [M5.2](./decisions/m5-explorer.md); runtime notices (exploration budget, context backstop, commit slice, conflict markers) and the model guard | Auto-compact, context warnings, agent `model:` frontmatter | Per-notice ablation; decision record |
 | 5.8 | Skills `test-first`, `verify-method`, `work-unit-commits`, Controlled Engineering | Default behaviour, `/simplify` | Three-arm ablation; decision record |
 | 5.9 | Skills `issue-creation`, `comment-writer` | None (measured without Vernier in [M4.3](./decisions/m4-skills.md)) | The cds-skills arm added; decision record updated |
 | 5.10 | Hardening of what survives | — | Failure-mode tests for every hook: git missing, timeouts, large repositories, worktrees, degraded mode, `claude -p`; no guard fails open on an error |
