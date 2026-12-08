@@ -18,6 +18,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Decision: M0 degraded mode](./decisions/m0-degraded-mode.md) | Where mods do not run and what Vernier does there |
 | [Decision: M1 risk_assess](./decisions/m1-risk-assess.md) | Port of the upstream risk classifier, parity harness, deliberate differences |
 | [Decision: M1 admission](./decisions/m1-admission.md) | Writer and verifier admission at `agent.spawn`: surfaces, Spec and Risk grammars, context backstop, batch detection through `turn.step` |
+| [Decision: M1 notices](./decisions/m1-notices.md) | Exploration budget, context backstop, commit slice, conflict-marker refusal, verification reminder and the `odd_phase` status line; `classic.*` hooks skipped for user-tier mods |
 
 ## Plugins
 

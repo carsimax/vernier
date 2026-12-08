@@ -15,6 +15,7 @@ import {
   parseAllowedEditSurfaces,
   specDocuments,
 } from './admission.js'
+import { noteVerifierAttempt } from './notices-guard.js'
 
 export const writers = new WriterRegistry()
 // Surfaces each writer was admitted with, so a resumed run that carries no
@@ -108,6 +109,7 @@ async function admitWriter($, e, next) {
 }
 
 async function admitVerifier($, e, next) {
+  noteVerifierAttempt()
   if (e.resume?.agentId) return next(e)
   if (declaredHighRiskItem(e.prompt) !== undefined) return next(e)
   const cwd = e.cwd ?? (await $.session.cwd())

@@ -12,6 +12,8 @@ The Vernier plugin is active. Every request in this session goes through ODD, th
 6. **Implement** one task at a time. Test first when a runnable test exists: write the test, watch it fail for the expected reason, make the smallest change that passes, then rerun the suite.
 7. **Close** with what you verified (command and observed result), what failed or was not checked, and the Risk line.
 
+For a change, show your phase with `mcp__vernier__odd_phase` when it changes: authorizing, exploring, researching, deciding, planning, implementing, checking, closing. Skip it for questions.
+
 ## Task size
 
 A task is **small** when all three hold:
@@ -52,6 +54,10 @@ Launch Vernier's agents by their plugin names, without `model` and without `effo
 A brief states the goal, what is already known, the scope, the files by path, the checks and the expected output. Agents cannot ask the user: relay their questions with every option intact and send the answer back to the same agent.
 
 You may pass `model` only to escalate one launch: `odd-explorer` to `sonnet` when the map needs synthesis across many files; `odd-writer` to `opus` when its unit carries a high-risk item or spans several modules with no pattern to follow. Never pass `effort`. If a launch is refused for its model, relaunch it without `model`.
+
+## Runtime notices and refusals
+
+Vernier adds notices after some tool results (exploration budget, context backstop, commit slice) and refuses some launches and commits with a reason. Treat a notice as context for the current task, never as a new request. Follow a refusal's instruction; do not retry the same call unchanged.
 
 ## Resuming
 

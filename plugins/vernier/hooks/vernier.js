@@ -2,6 +2,8 @@
 // permission check, never at `tool.call` (docs/decisions/m0-runtime-limits.md).
 import { installAdmission } from './lib/admission-guard.js'
 import { installModelGuard } from './lib/model-guard.js'
+import { installNotices } from './lib/notices-guard.js'
+import { ODD_PHASES, phaseStatus } from './lib/notices.js'
 import { parseEscalation } from './lib/risk-rules.js'
 import { assessRisk } from './lib/risk-snapshot.js'
 
@@ -13,6 +15,7 @@ async function about($) {
 export function register(on) {
   installAdmission(on)
   installModelGuard(on)
+  installNotices(on)
 
   on('session.start', async ($, e, next) => {
     await $.tool.register({
@@ -43,7 +46,30 @@ export function register(on) {
         },
       },
     })
+    await $.tool.register({
+      name: 'odd_phase',
+      description:
+        'Show the current ODD phase to the user in the status line under the prompt. Call it when the phase changes: ' +
+        'authorizing, exploring, researching, deciding, planning, implementing, checking, closing; or clear. ' +
+        'It changes nothing else and is cleared when the turn ends.',
+      inputSchema: {
+        type: 'object',
+        properties: { phase: { type: 'string', enum: [...ODD_PHASES, 'clear'] } },
+        required: ['phase'],
+      },
+    })
     return next(e)
+  })
+
+  on('tool.run', { tool: 'mcp__vernier__odd_phase' }, async ($, e) => {
+    if (e.phase === 'clear') {
+      $.ui.status(undefined)
+      return { result: 'cleared' }
+    }
+    const status = phaseStatus(e.phase)
+    if (!status) return { deny: `Unknown phase "${e.phase}". Use one of: ${ODD_PHASES.join(', ')}, clear.` }
+    $.ui.status(status)
+    return { result: `phase: ${e.phase}` }
   })
 
   on('tool.run', { tool: 'mcp__vernier__risk_assess' }, async ($, e) => {
