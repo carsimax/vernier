@@ -68,7 +68,7 @@ Build the plugin skeleton and settle every runtime question before writing featu
 
 ODD is prompt text plus one deterministic tool, so it ships first and works before memory exists. The feature document file is the source of truth; the memory mirror comes in M4.
 
-**Status: done (2026-12-08).** Exit run: [M1 exit](./decisions/m1-exit.md). Done:
+**Status: done (2026-12-08).** Exit run: [M1 exit](./decisions/m1-exit.md). Effectiveness against a no-plugin baseline: [WU8](./decisions/m1-effectiveness-evals.md). Done:
 
 - 1.1: the protocol in `instructions/core.md`.
 - 1.2: the three agents.
