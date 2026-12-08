@@ -9,6 +9,8 @@ allowed_tools: [Read, Glob, Grep, Agent]
 
 Launch the vernier:odd-writer agent with this brief, then show me its report.
 
+Spec: odd/tasks/hello.md T1
+
 Create src/hello.txt containing the single line: hello.
 
 ## Allowed edit surfaces

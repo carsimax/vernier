@@ -1,5 +1,6 @@
 // Vernier hooks module. A tool's body runs at `tool.run`, after Claude Code's
 // permission check, never at `tool.call` (docs/decisions/m0-runtime-limits.md).
+import { installAdmission } from './lib/admission-guard.js'
 import { installModelGuard } from './lib/model-guard.js'
 import { parseEscalation } from './lib/risk-rules.js'
 import { assessRisk } from './lib/risk-snapshot.js'
@@ -10,6 +11,7 @@ async function about($) {
 }
 
 export function register(on) {
+  installAdmission(on)
   installModelGuard(on)
 
   on('session.start', async ($, e, next) => {

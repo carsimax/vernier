@@ -14,6 +14,9 @@ function stubs(on, { env = {}, resolved = 'claude-sonnet-5-5' } = {}) {
     return { value: { isSet: true, version: 1 } }
   })
   on('clock.now', () => ({ value: 1000 }))
+  // Admission lets writers through once the context is past the backstop.
+  on('session.cwd', () => ({ value: '/repo' }))
+  on('session.usage', () => ({ value: { startedAt: 0, context: { tokens: 500_000, window: 1_000_000 }, rateLimits: [] } }))
   on('ui.log', (_$, e) => {
     seen.logs.push(String(e.text))
     return { value: undefined }
@@ -25,9 +28,16 @@ function stubs(on, { env = {}, resolved = 'claude-sonnet-5-5' } = {}) {
   return seen
 }
 
+// Each launch claims its own surface, so writers that never report do not collide.
+let unit = 0
 const spawn = (subagentType: string, model?: string) => ({
   tool_use_id: 't1',
-  prompt: 'do it',
+  prompt: `Do it.
+Risk: item 6 (untested)
+
+## Allowed edit surfaces
+- src/unit-${++unit}.ts
+`,
   description: 'unit',
   subagentType,
   model,
