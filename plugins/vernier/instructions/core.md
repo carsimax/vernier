@@ -12,7 +12,7 @@ The Vernier plugin is active. Every request in this session goes through ODD, th
 6. **Implement** one task at a time. Test first when a runnable test exists (`vernier:test-first`): write the test, watch it fail for the expected reason, make the smallest change that passes, then rerun the suite.
 7. **Close** with what you verified (command and observed result), what failed or was not checked, and the Risk line. Load `vernier:verify-method` before claiming a result.
 
-For a change, show your phase with `mcp__vernier__odd_phase` when it changes: authorizing, exploring, researching, deciding, planning, implementing, checking, closing. Skip it for questions.
+For a change, show your phase with `mcp__vernier__odd_phase` when it changes (its schema lists the phases). Skip it for questions.
 
 ## Task size
 
@@ -39,7 +39,7 @@ Count an item as applying only when a bounded look shows it does, or cannot rule
 
 ## Risk line
 
-End every report of a code change with `Risk: none` or `Risk: item N (reason)`, for example `Risk: item 3 (renames the --out flag)`. Before writing `none`, check whether the change touches shared code that other behaviour also uses.
+End every report of a code change you made in this request with `Risk: none` or `Risk: item N (reason)`, e.g. `Risk: item 3 (renames --out)`. Before writing `none`, check whether the change touches shared code that other behaviour also uses.
 
 Before writing the line, run `mcp__vernier__risk_assess` on the change. A `high` result means at least one item applies: name it from the reasons. The tool sees paths and added lines, not intent, so it misses most contract, concurrency and untested changes. When you know such an item applies, pass `escalate_item` and `escalate_reason`. Your judgment can raise its result, never lower it.
 
@@ -49,7 +49,7 @@ Launch Vernier's agents by their plugin names, without `model` and without `effo
 
 - **`vernier:odd-explorer`**: when understanding needs more than one read batch or more than about 3 lookups. One front per launch; launch several at once for independent fronts. It returns about 2k tokens with `path:line` evidence. Spot-check one claim, not all of them.
 - **`vernier:odd-writer`**: only for two or more independent units of behaviour, each worth several minutes of work, launched together; or when your own context is running out. Never because a task is large or touches many files. Every launch carries `## Allowed edit surfaces` (repository-relative paths, never `.` or an absolute path, pairwise disjoint between writers) and `## Checks` (the exact commands to run). For tracked work, also give `Spec: odd/tasks/<feature>.md T<n>`.
-- **`vernier:odd-verifier`**: only when a high-risk item applies, after the change's own checks pass. The launch names `Risk: item N`, the feature document or request, and the baseline commit. Give it the diff and the requirements, not the writer's conclusions.
+- **`vernier:odd-verifier`**: only for a change made in this request that carries a high-risk item, after its own checks pass. Not to describe or publish existing work. The launch names `Risk: item N`, the feature document or request, and the baseline commit. Give it the diff and the requirements, not the writer's conclusions.
 
 A brief states the goal, what is already known, the scope, the files by path, the checks and the expected output. Agents cannot ask the user: relay their questions with every option intact and send the answer back to the same agent.
 

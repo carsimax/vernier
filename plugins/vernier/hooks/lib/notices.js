@@ -50,7 +50,8 @@ export function isLookup(tool, input) {
 }
 
 // A call that may have changed the repository: a file edit, a shell command
-// that is not a lookup, or a writer launch.
+// that is not a lookup, a read-only git command or a test run, or a writer
+// launch.
 export function isChange(tool, input) {
   if (tool === 'Edit' || tool === 'Write' || tool === 'NotebookEdit' || tool === 'MultiEdit') return true
   if (tool === 'Agent') return input?.subagent_type === 'vernier:odd-writer'
@@ -58,12 +59,15 @@ export function isChange(tool, input) {
   const segments = String(input?.command ?? '').split(/&&|\|\||;|\||\n/).map((x) => x.trim()).filter(Boolean)
   return !segments.every((segment) => {
     const words = segment.split(/\s+/)
-    return isLookupCommand(segment) || (words[0] === 'git' && GIT_STATE.has(words[1]))
+    return words[0] === 'cd' || isLookupCommand(segment) || (words[0] === 'git' && GIT_STATE.has(words[1])) || TEST_RUN.test(segment)
   })
 }
 
 // Read-only git commands that report state rather than explore code.
-const GIT_STATE = new Set(['status', 'diff', 'rev-parse', 'describe', 'merge-base'])
+const GIT_STATE = new Set(['status', 'diff', 'rev-parse', 'describe', 'merge-base', 'rev-list', 'cat-file', 'for-each-ref'])
+
+// A test run checks the code without changing it.
+const TEST_RUN = /^(?:(?:npm|pnpm|yarn|bun)(?: run)? test|node --test|npx (?:vitest|jest|mocha)|pytest|python3? -m (?:pytest|unittest)|go test|cargo test)(?:\s|$)/
 
 export function newPromptState() {
   return { lookups: 0, bytes: 0, explorationNoticed: false, verifierAttempted: false, reminded: false, changed: false }

@@ -130,13 +130,13 @@ Parsers such as tree-sitter would be a dependency, so the index was to be lexica
 
 ### M4 — ODD integration (completes product phase 1)
 
-**Status: in progress.** Done: 4.1, decided against a memory mirror of the feature document ([decision](./decisions/m4-resume.md)); 4.2, decided against Judgment Day ([decision](./decisions/m4-review-spike.md)).
+**Status: in progress.** Done: 4.1, decided against a memory mirror of the feature document ([decision](./decisions/m4-resume.md)); 4.2, decided against Judgment Day ([decision](./decisions/m4-review-spike.md)). In 4.3, `branch-pr` and `chained-pr` are not needed ([decision](./decisions/m4-pr-skills.md)).
 
 | # | Task | Acceptance |
 |---|---|---|
 | 4.1 | Memory mirror of the feature document under `odd/<feature>/tasks` (the file wins on conflict), and resume through memory then file. **Decided: no mirror.** Resuming from the file alone scored 1.00 with and without Vernier, in a new session and after a stale compaction summary ([M4.1](./decisions/m4-resume.md)) | Eval: a resume in a new session picks the next unfinished task |
 | 4.2 | Judgment Day: `jd-judge-a`, `jd-judge-b` (blind, read-only, with `mem_search`), `jd-fix-agent`, and the `judgment-day` skill (explicit trigger only, at most 2 rounds). Use gentle-shell's newer `judgment-day` text as the reference (sweep budget, frozen-ID re-judgment, severity vocabulary). **Decided: not built.** In 52 runs on seeded-bug fixtures, a single review found every bug, including all five in a 200-line change, so a second judge added nothing ([M4.2](./decisions/m4-review-spike.md)) | Eval on a seeded-bug fixture: both judges find it; the fix needs user approval |
-| 4.3 | Remaining skills, rewritten: `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `systemic-issue-triage` | One eval each |
+| 4.3 | Remaining skills, rewritten: `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `systemic-issue-triage`. **`branch-pr` and `chained-pr` decided: not built.** Without Vernier the model already follows the PR template honestly and offers to split an oversized branch; `work-unit-commits` covers the split ([M4.3](./decisions/m4-pr-skills.md)) | One eval each |
 | 4.4 | Mod UI: an `AbovePrompt` band (feature, current task, last Risk line); a Changes pane (git status and diffs for the repo and its worktrees); an ODD tasks pane rendering `odd/tasks/*.md`, amber when the plan goes stale; an `AgentRow` decoration | Visible in the terminal; nothing breaks in `-p` |
 
 **Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; all tests and evals pass.
