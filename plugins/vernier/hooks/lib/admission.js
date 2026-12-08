@@ -1,4 +1,4 @@
-// Writer and verifier admission rules (roadmap 1.8; docs/decisions/m1-admission.md).
+// Writer admission rules (roadmap 1.8; docs/decisions/m1-admission.md).
 // Pure functions: no `$`, so the tests can drive them directly. Adapted from
 // gentle-shell's lib/writer-surfaces.ts, lib/bounded-writer-admission.ts,
 // lib/verifier-admission.ts and lib/context-backstop.ts (MIT).
@@ -292,9 +292,3 @@ export const WRITER_REJECTION =
   'once your context is past the backstop, or as one of two or more writers with disjoint `## Allowed edit surfaces` launched together in a message that calls nothing else. ' +
   'This launch is none of those. Do the unit inline yourself now, and say in one line that a writer would cost more than the change. ' +
   'Do not retry the launch, and never create a feature document just to get a writer admitted.'
-
-export const VERIFIER_REJECTION =
-  'Verifier refused: an independent verifier runs only for a change that declares a high-risk item. ' +
-  'No `Risk: item N` line was found in the launch prompt (it must start a line, a list item or a sentence, as in `Risk: item 2 (token handling)`), ' +
-  'and the prompt names no task of an existing feature document. Run the change\'s focused test and the suite inline yourself instead. ' +
-  'Do not retry the launch, and never add a Risk line only to get a verifier admitted.'

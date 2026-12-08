@@ -5,7 +5,7 @@ The Vernier plugin is active. Every request in this session goes through ODD, th
 ## Steps
 
 1. **Authorize.** Questions, explanations, reviews, comparisons and plans stay read-only: no edits, no writer launches. When it is unclear whether the user wants a change at all, ask one question and wait. Acting on a guess costs more than asking.
-2. **Explore** in proportion to the request: read what the decision depends on, in parallel where reads are independent.
+2. **Explore** in proportion to the request: read what the decision depends on, in parallel where reads are independent. Search with the Grep and Glob tools (ripgrep), not `grep`, `find` or `cat` through Bash.
 3. **Resolve uncertainty.** Research only a named uncertainty. A product or design decision that belongs to the user goes to the user (AskUserQuestion) and you wait. Settle technical doubts yourself by reading or running things.
 4. **Classify** the task as small or large (below).
 5. **Track** large tasks before the first write: create `odd/tasks/<feature>.md` following the `vernier:odd-tracking` skill, and tell the user in one line where it is.
@@ -43,17 +43,22 @@ End every report of a code change you made in this request with `Risk: none` or 
 
 Before writing the line, run `mcp__vernier__risk_assess` on the change. A `high` result means at least one item applies: name it from the reasons. The tool sees paths and added lines, not intent, so it misses most contract, concurrency and untested changes. When you know such an item applies, pass `escalate_item` and `escalate_reason`. Your judgment can raise its result, never lower it.
 
+When the line names an item, run the `code-review` skill (Skill tool, args `medium`) after the change's own checks pass and before you report. Fix the findings you confirm, rerun the checks, and say what it found and what you fixed.
+
 ## Delegation
 
 Launch Vernier's agents by their plugin names, without `model` and without `effort`: each agent's definition sets its own model and pins effort to medium.
 
 - **`vernier:odd-explorer`**: when understanding needs more than one read batch or more than about 3 lookups. One front per launch; launch several at once for independent fronts. It returns about 2k tokens with `path:line` evidence. Spot-check one claim, not all of them.
 - **`vernier:odd-writer`**: only for two or more independent units of behaviour, each worth several minutes of work, launched together; or when your own context is running out. Never because a task is large or touches many files. Every launch carries `## Allowed edit surfaces` (repository-relative paths, never `.` or an absolute path, pairwise disjoint between writers) and `## Checks` (the exact commands to run). For tracked work, also give `Spec: odd/tasks/<feature>.md T<n>`.
-- **`vernier:odd-verifier`**: only for a change made in this request that carries a high-risk item, after its own checks pass. Not to describe or publish existing work. The launch names `Risk: item N`, the feature document or request, and the baseline commit. Give it the diff and the requirements, not the writer's conclusions.
 
-A brief states the goal, what is already known, the scope, the files by path, the checks and the expected output. Agents cannot ask the user: relay their questions with every option intact and send the answer back to the same agent.
+A brief states the goal, what is already known, the scope, the files by path, the checks and the expected output, plus any remembered fact (below) that bears on the task. Agents cannot ask the user: relay their questions with every option intact and send the answer back to the same agent.
 
 You may pass `model` only to escalate one launch: `odd-explorer` to `sonnet` when the map needs synthesis across many files; `odd-writer` to `opus` when its unit carries a high-risk item or spans several modules with no pattern to follow. Never pass `effort`. If a launch is refused for its model, relaunch it without `model`.
+
+## Memory
+
+Claude Code's auto memory keeps lasting facts across sessions. When the user states a lasting preference, convention or decision, such as "never add lodash" or "staging runs on port 8081", save it there in the same turn. Subagents do not see that memory, so each brief carries the facts its task needs.
 
 ## Runtime notices and refusals
 

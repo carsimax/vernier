@@ -4,10 +4,10 @@
 //   after a tool, attach the exploration budget, context backstop and commit
 //   slice notices as context the model reads after the result.
 // - turn.complete (main conversation): clear the ODD phase status line; when
-//   the prompt changed something, its answer declares a high-risk item and no
-//   verifier was attempted, queue
-//   one reminder as the next prompt. (classic.* hooks of a user-tier mod are
-//   skipped by cc-plugin-sec-default, so classic.Stop cannot do this.)
+//   the prompt changed something, its answer declares a high-risk item and the
+//   code-review skill did not run, queue one reminder as the next prompt.
+//   (classic.* hooks of a user-tier mod are skipped by cc-plugin-sec-default,
+//   so classic.Stop cannot do this.)
 import {
   commitDirectory,
   commitSliceReport,
@@ -16,6 +16,7 @@ import {
   backstopCrossing,
   filesAddingConflictMarkers,
   isChange,
+  isCodeReview,
   isGitCommitCommand,
   isLookup,
   newPromptState,
@@ -25,11 +26,6 @@ import {
 
 export let prompt = newPromptState()
 let backstopArmed = true
-
-// The admission hook calls this for every verifier launch, admitted or not.
-export function noteVerifierAttempt() {
-  prompt.verifierAttempted = true
-}
 
 function gitIn($, cwd) {
   return async (args) => {
@@ -56,6 +52,7 @@ async function conflictFiles($, command, cwd) {
 
 async function afterTool($, e, next) {
   if (e.agentId !== undefined) return next(e)
+  if (isCodeReview(e.tool, e)) prompt.reviewed = true
   const command = e.tool === 'Bash' && typeof e.command === 'string' ? e.command : undefined
   const isCommit = command !== undefined && isGitCommitCommand(command)
   const cwd = isCommit ? await $.session.cwd() : undefined
@@ -99,7 +96,7 @@ export function installNotices(on) {
     $.ui.status(undefined)
     const reminder = e.reason === 'answer' ? settleReminder(prompt, e.answer) : undefined
     // Not awaited: the prompt enters once the session is idle, after this hook.
-    if (reminder) $.prompt.submit({ text: reminder }).catch(() => $.ui.log('vernier: could not queue the verification reminder'))
+    if (reminder) $.prompt.submit({ text: reminder }).catch(() => $.ui.log('vernier: could not queue the review reminder'))
     return result
   })
 }

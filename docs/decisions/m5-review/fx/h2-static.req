@@ -1,0 +1,4 @@
+Requirements:
+R1. A request path never resolves to a file outside `root`, however it is written or encoded.
+R2. Query strings and fragments are ignored; a path ending in `/` serves `index.txt`.
+R3. Tests run with `npm test`.

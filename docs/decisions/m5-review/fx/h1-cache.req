@@ -1,0 +1,5 @@
+Requirements:
+R1. Concurrent async calls with the same arguments share one in-flight call.
+R2. Results are cached for `ttl` ms; calls with different arguments never share a result.
+R3. A call that fails is not cached: the next call with the same arguments tries again.
+R4. `makeUserService` gains `invalidate()`. Tests run with `npm test`.

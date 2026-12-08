@@ -4,7 +4,6 @@
 export const AGENT_MODELS = {
   'odd-explorer': { model: 'haiku', escalate: ['sonnet'] },
   'odd-writer': { model: 'sonnet', escalate: ['opus'] },
-  'odd-verifier': { model: 'opus', escalate: [] },
 }
 
 const FAMILIES = ['haiku', 'sonnet', 'opus', 'fable']

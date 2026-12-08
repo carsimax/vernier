@@ -1,5 +1,5 @@
 // Controlled Engineering (roadmap 1.11; docs/decisions/m1-skills.md): an
-// optional section appended to odd-writer and odd-verifier launch prompts
+// optional section appended to odd-writer launch prompts
 // against machinery nobody asked for. Adapted from gentle-shell's
 // controlled-engineering prompts (MIT), in Vernier's own words.
 
@@ -32,14 +32,7 @@ Always keep validation at trust boundaries, handling that prevents data loss, se
 
 Before finishing, read your diff and list what it adds beyond the smallest change. Remove what has no reason. End your report with \`Additions: none\`, or one line per addition with its reason.`
 
-const VERIFIER = `${COMMON}
-
-Verify in proportion:
-- Run the project's documented commands for what changed, in your scratch copy, plus the checks your prompt names. That is complete unless your prompt asks for more.
-- Never create a container, database, toolchain or environment of your own. If a documented command cannot run from your copy, report that check as unverified, with the reason and the output.
-- Anything else needs a reason from your prompt or the named risk; say it in one line before doing it.`
-
-export const CONTROLLED_SECTIONS = { 'odd-writer': WRITER, 'odd-verifier': VERIFIER }
+export const CONTROLLED_SECTIONS = { 'odd-writer': WRITER }
 
 // The launch with the role's section appended, once; unchanged when the
 // option is off or the prompt already carries the section.

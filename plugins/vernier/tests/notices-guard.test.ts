@@ -99,14 +99,14 @@ test('a clean commit on a feature branch reports its slice', async ($, on) => {
   expect(r.context).toEqual(['Vernier commit slice: 12 authored lines in 1 commit on feat/x since origin/main (lock files excluded). 388 lines left in the ~400-line slice.'])
 })
 
-test('a final Risk: item without a verifier queues one reminder', async ($, on) => {
+test('a final Risk: item without a code review queues one reminder', async ($, on) => {
   const seen = stubs(on)
   const risky = 'Done.\nRisk: item 3 (renames --out)'
   await newPrompt($)
   await $.tool.call({ tool: 'Edit', file_path: 'src/cli.js', old_string: 'a', new_string: 'b' })
   await endTurn($, risky)
   await new Promise((r) => setTimeout(r, 0))
-  const reminders = seen.submitted.filter((e) => e.text.startsWith('Vernier verification reminder'))
+  const reminders = seen.submitted.filter((e) => e.text.startsWith('Vernier review reminder'))
   expect(reminders.length).toBe(1)
   expect(reminders[0].text).toMatch(/declares `Risk: item 3`/)
 
@@ -115,24 +115,28 @@ test('a final Risk: item without a verifier queues one reminder', async ($, on) 
   await endTurn($, risky)
   await new Promise((r) => setTimeout(r, 0))
   // The queued reminder and the test's own replay of it; no third.
-  expect(seen.submitted.filter((e) => e.text.startsWith('Vernier verification reminder')).length).toBe(2)
+  expect(seen.submitted.filter((e) => e.text.startsWith('Vernier review reminder')).length).toBe(2)
 })
 
-test('a verifier attempt, even a refused one, silences the reminder', async ($, on) => {
+test('a code-review skill run silences the reminder', async ($, on) => {
   const seen = stubs(on)
-  on('agent.spawn', () => ({ model: 'claude-opus-5-5', agentId: 'v1' }))
-  on('env.get', () => ({ value: undefined }))
-  on('store.get', () => ({ value: undefined }))
-  on('store.set', () => ({ value: { isSet: true, version: 1 } }))
-  on('clock.now', () => ({ value: 1 }))
-  on('fs.stat', () => { throw new Error('stat failed: ENOENT') })
   await newPrompt($)
-  const r = await $.agent.spawn({ tool_use_id: 't', prompt: 'Verify. Risk: none.', description: 'v', subagentType: 'vernier:odd-verifier', parentModel: 'claude-opus-5-5', background: false, fork: false })
-  expect(r.deny).toMatch(/^Verifier refused/)
   await $.tool.call({ tool: 'Edit', file_path: 'src/cli.js', old_string: 'a', new_string: 'b' })
+  await $.tool.call({ tool: 'Skill', skill: 'vernier:verify-method' })
+  await $.tool.call({ tool: 'Skill', skill: 'code-review', args: 'medium' })
   await endTurn($, 'Risk: item 3 (x)')
   await new Promise((r) => setTimeout(r, 0))
   expect(seen.submitted.length).toBe(1)
+})
+
+test('another skill alone does not silence the reminder', async ($, on) => {
+  const seen = stubs(on)
+  await newPrompt($)
+  await $.tool.call({ tool: 'Edit', file_path: 'src/cli.js', old_string: 'a', new_string: 'b' })
+  await $.tool.call({ tool: 'Skill', skill: 'simplify' })
+  await endTurn($, 'Risk: item 3 (x)')
+  await new Promise((r) => setTimeout(r, 0))
+  expect(seen.submitted.filter((e) => e.text.startsWith('Vernier review reminder')).length).toBe(1)
 })
 
 test('odd_phase shows the phase and clears it at the end of the turn', async ($, on) => {
@@ -159,5 +163,5 @@ test('a Risk line on a proposal, with only reads in the prompt, gets no reminder
   await $.tool.call({ tool: 'Write', file_path: 'db/migrations/002_users.sql', content: 'x' })
   await endTurn($, 'Wrote 002.\nRisk: item 1 (migration)')
   await new Promise((r) => setTimeout(r, 0))
-  expect(seen.submitted.filter((e) => e.text.startsWith('Vernier verification reminder')).length).toBe(1)
+  expect(seen.submitted.filter((e) => e.text.startsWith('Vernier review reminder')).length).toBe(1)
 })

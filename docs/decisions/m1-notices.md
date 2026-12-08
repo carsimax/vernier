@@ -1,5 +1,7 @@
 # Decision: runtime notices and the ODD phase (M1.9, M1.10)
 
+> **Revised 2026-12-08 ([M5.3](./m5-review.md)).** The settle reminder now asks for a run of the `code-review` skill instead of a `vernier:odd-verifier` launch, and a `code-review` Skill call silences it.
+
 Status: accepted (2026-12-08). Adapted from gentle-shell (`lib/exploration-budget.ts`, `lib/context-backstop.ts`, `lib/commit-slice-signal.ts`, `lib/delivery-conflict-markers.ts`, `lib/verifier-settle-reminder.ts`, `lib/odd-phase.ts`; MIT).
 
 ## What it is

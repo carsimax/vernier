@@ -1,5 +1,7 @@
 # Decision: writer and verifier admission (M1.8)
 
+> **Revised 2026-12-08 ([M5.3](./m5-review.md)).** The verifier part is gone: `odd-verifier` was removed and a high-risk change now gets Claude Code's `code-review` skill, which needs no admission. Writer admission is unchanged.
+
 Status: accepted (2026-12-07). Adapted from gentle-shell (`lib/writer-surfaces.ts`, `lib/bounded-writer-admission.ts`, `lib/verifier-admission.ts`, `lib/context-backstop.ts`; MIT).
 
 ## What it is

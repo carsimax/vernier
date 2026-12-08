@@ -1,7 +1,7 @@
 ---
 name: verify-method
-description: "Evidence rules for claiming a result, and the method for independent verification of a high-risk change. Use before saying work is done, fixed, passing or ready; after a writer reports; and when preparing or running a vernier:odd-verifier launch."
-when_to_use: "About to report completion; a writer returned; a change carries Risk: item N; deciding whether a verifier is needed."
+description: "Evidence rules for claiming a result, and the review a high-risk change gets. Use before saying work is done, fixed, passing or ready; after a writer reports; and when a change carries Risk: item N."
+when_to_use: "About to report completion; a writer returned; a change carries Risk: item N."
 ---
 
 # Verify method
@@ -26,25 +26,12 @@ Before stating a result, gather the evidence its claim needs, fresh in this sess
 |---|---|
 | Documentation only, proven passive by `risk_assess` | Read it back |
 | Any other change with `Risk: none` | The change's own focused test and suite, run in the session that made it; after a writer, re-run one of its commands yourself |
-| `Risk: item N` | All of the above, plus one `vernier:odd-verifier` run |
+| `Risk: item N` | All of the above, plus one run of the `code-review` skill (Skill tool, args `medium`) on the change |
 
-The verifier is for a named high-risk item only, never for size, for a `high` tier from `risk_assess` alone, or for which model wrote the change.
+The review is for a named high-risk item only, never for size, for a `high` tier from `risk_assess` alone, or for which model wrote the change.
 
-## Briefing the verifier
+## After the review
 
-Launch it once per unit, after the unit's own checks pass. The prompt carries:
-
-- `Risk: item N (reason)` on its own line;
-- the requirements: `Spec: odd/tasks/<feature>.md T<n>` with the linked `S#`, or the user's request verbatim;
-- the baseline commit and the candidate (a commit, or the working tree);
-- the commands that run the tests, build and typecheck;
-- for a user-reported failure, the exact failing command, error text and versions.
-
-Give it the diff and requirements, never the writer's conclusions.
-
-## After the verdict
-
-- `unmet` items are blockers. Fix every blocker in one correction, then re-verify only those blockers, not a full sweep. A second correction is allowed only if the same blocker still fails. After that, report the unit as partial and name what is open.
-- Advisories never start a correction.
-- `unverified` stays unverified in your report, with the reason.
-- Remove the scratch paths the verifier lists.
+- A finding you confirm, by reading the code or reproducing the failure, is fixed in one correction; then rerun the checks. Do not run a second full review.
+- A finding you cannot confirm stays in your report as unconfirmed, with the reason.
+- Findings outside the change's scope go in the report; they do not widen the work.

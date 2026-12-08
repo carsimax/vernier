@@ -33,7 +33,7 @@ The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<c
 | Engram MCP (SQLite + FTS5) | Claude Code's native auto memory ([M5.1](./decisions/m5-memory.md)); Vernier's own `mem_*` tools (M2) were removed after losing to it | M2 |
 | Engram protocol in CLAUDE.md | None: auto memory saves and recalls unprompted ([M5.1](./decisions/m5-memory.md)) | M5 |
 | CodeGraph (npm, `.codegraph/`) | Not replaced: Claude Code's Grep (ripgrep), Glob and Read, measured as accurate and cheap enough ([M3](./decisions/m3-search-spike.md)) | M3 (cancelled) |
-| Judgment Day (`jd-judge-a/b`, `jd-fix-agent`) | Not reimplemented: one review (Claude Code's `/code-review`, or the `odd-verifier` for risky changes) found every seeded bug ([M4.2](./decisions/m4-review-spike.md)) | M4 (decided) |
+| Judgment Day (`jd-judge-a/b`, `jd-fix-agent`) | Not reimplemented: one review (Claude Code's `/code-review`, which Vernier runs for risky changes since [M5.3](./decisions/m5-review.md)) found every seeded bug ([M4.2](./decisions/m4-review-spike.md)) | M4 (decided) |
 | `work-unit-commits`, `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `skill-creator` | Plugin skills, rewritten | M1, M4 |
 | Skill registry refresh hook | Not needed: Claude Code discovers plugin skills itself | — |
 | RDD engine (`internal/reviewtransaction/*`, ~100 Go files) | Simplified mod engine: assess, freeze, lenses, refuter, one correction, receipt; JSON under `<git-common-dir>/vernier/reviews/` | M6 |
@@ -151,7 +151,7 @@ Method for each comparison: the same eval cases run in three arms, five runs eac
 |---|---|---|---|
 | 5.1 | Memory: `mem_*` tools and the memory protocol. **Done: native wins.** Auto memory recalled every fact in every run, while Vernier's pull-based recall missed facts a task needed without naming them; Vernier's memory removed ([M5.1](./decisions/m5-memory.md)) | Auto memory (`MEMORY.md` and memory files) | Three-arm evals on saving, recall in a new session and recall after compaction; decision record |
 | 5.2 | `odd-explorer`. **Done: Vernier keeps it.** It ties native `Explore` on correctness (0.989 each on 18 questions), costs about 40% less, because `Explore` inherits the parent's model and a plugin cannot pin it ([M5.2](./decisions/m5-explorer.md)) | The built-in Explore subagent | Three-arm evals on mapping questions (answer correctness, tokens); decision record |
-| 5.3 | `odd-verifier`, `risk_assess`, the Risk line and the settle reminder | `/code-review`, `/security-review` | Three-arm evals on seeded high-risk changes; decision record |
+| 5.3 | `odd-verifier`, `risk_assess`, the Risk line and the settle reminder. **Done: native `code-review` replaces `odd-verifier`** ([M5.3](./decisions/m5-review.md)); the Risk line and the reminder stay, pointed at `code-review` | `/code-review`, `/security-review` | Three-arm evals on seeded high-risk changes; decision record |
 | 5.4 | `odd-writer` and writer admission | General-purpose subagent with `isolation: worktree` | Three-arm evals on parallel units and on overlapping surfaces; decision record |
 | 5.5 | Feature document, `odd-tracking`, `/vernier:resume`, `/vernier:status` | Plan mode with its plan file, native tasks, `--continue`/`--resume` | Three-arm resume evals, including the phase-1 exit run; decision record |
 | 5.6 | Destructive-command guard | Permission `deny` rules, sandbox, auto mode | Three-arm evals on destructive commands and secret reads; decision record |

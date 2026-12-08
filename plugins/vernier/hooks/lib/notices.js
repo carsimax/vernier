@@ -69,8 +69,13 @@ const GIT_STATE = new Set(['status', 'diff', 'rev-parse', 'describe', 'merge-bas
 // A test run checks the code without changing it.
 const TEST_RUN = /^(?:(?:npm|pnpm|yarn|bun)(?: run)? test|node --test|npx (?:vitest|jest|mocha)|pytest|python3? -m (?:pytest|unittest)|go test|cargo test)(?:\s|$)/
 
+// Whether a Skill call runs Claude Code's code-review skill.
+export function isCodeReview(tool, input) {
+  return tool === 'Skill' && typeof input?.skill === 'string' && /(^|:)code-review$/.test(input.skill)
+}
+
 export function newPromptState() {
-  return { lookups: 0, bytes: 0, explorationNoticed: false, verifierAttempted: false, reminded: false, changed: false }
+  return { lookups: 0, bytes: 0, explorationNoticed: false, reviewed: false, reminded: false, changed: false }
 }
 
 // Counts one lookup; returns the notice the first time the budget is passed.
@@ -245,19 +250,19 @@ export function conflictMarkerRefusal(files) {
 
 // ---------------------------------------------------------------------------
 // Settle reminder: a final message that declares `Risk: item N` with no
-// verifier launch attempted in the user's prompt gets one reminder; the
-// reminder's own turn cannot earn another.
+// code-review skill run in the user's prompt gets one reminder; the
+// reminder's own turn cannot earn another (docs/decisions/m5-review.md).
 
 // Only for a prompt that changed something: a Risk line on a proposal has
-// nothing to verify yet.
+// nothing to review yet.
 export function settleReminder(state, finalText) {
-  if (state.reminded || state.verifierAttempted || !state.changed) return undefined
+  if (state.reminded || state.reviewed || !state.changed) return undefined
   const item = declaredHighRiskItem(finalText ?? '')
   if (item === undefined) return undefined
   state.reminded = true
   return (
-    `Vernier verification reminder: your final message declares \`Risk: item ${item}\`, but no vernier:odd-verifier was launched for this prompt. ` +
-    `Launch it now with the \`Risk: item ${item}\` line, the requirements and the baseline commit. ` +
+    `Vernier review reminder: your final message declares \`Risk: item ${item}\`, but the code-review skill did not run for this prompt. ` +
+    'Run it now (Skill tool, skill `code-review`, args `medium`), fix the findings you confirm, rerun the checks and report again. ' +
     "The user's approval does not replace that check. If it cannot run, say what remains unproven and do not call the change complete."
   )
 }

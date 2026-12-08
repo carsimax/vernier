@@ -1,0 +1,5 @@
+Requirements:
+R1. The config key `timeout_ms` is renamed to `timeout` everywhere in the code.
+R2. `timeout_ms` is still read as a deprecated fallback, with a deprecation warning when it is used.
+R3. Any valid timeout value the user sets, including 0 (no wait), is honoured.
+R4. README and tests are updated; tests run with `npm test`.

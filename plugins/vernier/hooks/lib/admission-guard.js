@@ -1,22 +1,18 @@
-// Writer and verifier admission (roadmap 1.8; docs/decisions/m1-admission.md).
+// Writer admission (roadmap 1.8; docs/decisions/m1-admission.md).
 // - agent.spawn: refuse an odd-writer launch with no admissible reason or whose
-//   surfaces overlap a running writer; refuse an odd-verifier launch that
-//   declares no high-risk item. Claim the writer's surfaces while it runs.
+//   surfaces overlap a running writer. Claim the writer's surfaces while it runs.
 // - agent.report: release the claim when the writer's run ends.
 import {
   SURFACES_FIX,
-  VERIFIER_REJECTION,
   WRITER_REJECTION,
   WriterRegistry,
   backstopReached,
   conflictMessage,
-  declaredHighRiskItem,
   isParallelWriterBatch,
   parseAllowedEditSurfaces,
   specDocuments,
 } from './admission.js'
 import { withControlledEngineering } from './controlled.js'
-import { noteVerifierAttempt } from './notices-guard.js'
 
 export const writers = new WriterRegistry()
 // Surfaces each writer was admitted with, so a resumed run that carries no
@@ -111,17 +107,6 @@ async function admitWriter($, e, next) {
   return result
 }
 
-async function admitVerifier($, e, next) {
-  const launch = () => next(withControlledEngineering(e, 'odd-verifier', controlled))
-  noteVerifierAttempt()
-  if (e.resume?.agentId) return launch()
-  if (declaredHighRiskItem(e.prompt) !== undefined) return launch()
-  const cwd = e.cwd ?? (await $.session.cwd())
-  if (await namesExistingTask($, e.prompt, cwd)) return launch()
-  if (await pastBackstop($, e)) return launch()
-  return { deny: VERIFIER_REJECTION }
-}
-
 // A hook that throws before starting the agent refuses it.
 function failClosed($, e, next) {
   return next.called ? next(e) : { deny: 'Vernier could not check this launch against its admission rules. Do the work inline.' }
@@ -130,7 +115,6 @@ function failClosed($, e, next) {
 export function installAdmission(on, options = {}) {
   controlled = options.controlled_engineering === true
   on('agent.spawn', { subagentType: 'vernier:odd-writer' }, admitWriter).catch(failClosed)
-  on('agent.spawn', { subagentType: 'vernier:odd-verifier' }, admitVerifier).catch(failClosed)
 
   on('turn.step', trackStep)
 

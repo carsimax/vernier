@@ -28,7 +28,6 @@ describe('model policy', () => {
     const down = checkModel('odd-writer', 'haiku')
     expect(down.ok).toBe(false)
     expect(down.deny).toBe('vernier:odd-writer allows models: sonnet, opus. Relaunch it without `model`.')
-    expect(checkModel('odd-verifier', 'sonnet').ok).toBe(false)
     expect(checkModel('odd-explorer', 'opus').ok).toBe(false)
     expect(checkModel('odd-writer', 'fable').ok).toBe(false)
   })

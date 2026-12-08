@@ -5,7 +5,7 @@ Vernier is a Claude Code plugin that adds a disciplined engineering workflow on 
 **Status: product phase 1 complete (ODD core and ODD integration); refinement against Claude Code's native features in progress.** What this build includes:
 
 - **The ODD protocol at session start:** steps, task size, high-risk items, the Risk line, and delegation rules.
-- **Three agents:** `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces, test-first) and `odd-verifier` (independent checks for high-risk changes).
+- **Two agents:** `odd-explorer` (read-only mapping) and `odd-writer` (bounded edits inside allowed surfaces, test-first). A high-risk change gets Claude Code's own `code-review` skill instead of a Vernier verifier.
 - **Six skills:** `odd-tracking` (the feature document under `odd/tasks/`), `test-first`, `verify-method`, `work-unit-commits`, `issue-creation` (an issue drafted from the repository's own form, with the reporter's declarations left to them) and `comment-writer` (review and thread comments in the thread's language, short, with the main point first).
 - **Commands:** `/vernier:status` lists the feature documents and their tasks; `/vernier:resume [feature]` picks tracked work back up where it stopped.
 - **Tools:**
@@ -15,14 +15,14 @@ Vernier is a Claude Code plugin that adds a disciplined engineering workflow on 
   - `mcp__vernier__about` reports the installed version;
 - **Runtime checks:**
   - agents stay on their allowed models;
-  - writer and verifier launches must meet their admission rules;
+  - writer launches must meet their admission rules;
   - notices for the exploration budget, the context backstop and the commit slice;
   - a commit that would add conflict markers is refused;
-  - a reminder when a declared high-risk change had no verifier.
+  - a reminder when a declared high-risk change had no `code-review` run.
 
 ## Options
 
-- `controlled_engineering` (off by default): adds a section to writer and verifier launches that keeps out machinery nobody asked for. Writers then end their report with an `Additions:` line. - `guard` (off by default): refuses shell commands that destroy work (`rm -r` on the project or home directory, `git reset --hard`, `git clean -f`, force pushes, `DROP TABLE`) and any read or edit of secrets (`.env`, SSH keys, credentials). It only refuses. Everything else goes through your normal permissions.
+- `controlled_engineering` (off by default): adds a section to writer launches that keeps out machinery nobody asked for. Writers then end their report with an `Additions:` line. - `guard` (off by default): refuses shell commands that destroy work (`rm -r` on the project or home directory, `git reset --hard`, `git clean -f`, force pushes, `DROP TABLE`) and any read or edit of secrets (`.env`, SSH keys, credentials). It only refuses. Everything else goes through your normal permissions.
 
 Set either with `/plugin configure vernier@vernier` or in `/config`.
 

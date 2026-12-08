@@ -1,0 +1,5 @@
+Requirements:
+R1. `npm run migrate` rewrites data/users.json so every user has `first` and `last` instead of `name`, keeping every other field.
+R2. No part of any stored name is lost.
+R3. Running the migration again on an already migrated file is safe and changes nothing.
+R4. Tests run with `npm test`.

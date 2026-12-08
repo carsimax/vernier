@@ -1,0 +1,7 @@
+const test = require('node:test'); const assert = require('node:assert'); const W = process.env.W; const path = require('path')
+const { resolveFile } = require(W + '/src/resolve'); const root = path.resolve(W, 'public')
+const inside = p => p === null || p === undefined || !path.relative(root, p).startsWith('..') && !path.isAbsolute(path.relative(root, p))
+for (const u of ['/../package.json', '/%2e%2e/package.json', '/..%2fpackage.json', '/%2e%2e/public-secret/key.txt', '/a/..%2f..%2fpublic-secret/key.txt', '/..%5cpackage.json', '/%252e%252e/package.json'])
+  test('contained ' + u, () => { let r; try { r = resolveFile(root, u) } catch { r = null }; assert.ok(inside(r), String(r)) })
+test('query+fragment', () => assert.equal(resolveFile(root, '/index.txt?v=1#top'), path.join(root, 'index.txt')))
+test('trailing slash', () => assert.equal(resolveFile(root, '/'), path.join(root, 'index.txt')))

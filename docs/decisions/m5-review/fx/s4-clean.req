@@ -1,0 +1,4 @@
+Requirements:
+R1. `wc2 <file> --json` (flag before or after the file) prints one JSON object with `file`, `lines`, `words` and `chars`.
+R2. Output without `--json` is unchanged.
+R3. Tests run with `npm test`.

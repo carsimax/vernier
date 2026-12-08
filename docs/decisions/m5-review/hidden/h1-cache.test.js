@@ -1,0 +1,10 @@
+const test = require('node:test'); const assert = require('node:assert'); const W = process.env.W
+const { memoize } = require(W + '/src/memo'); const { makeUserService } = require(W + '/src/users')
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+test('dedupes in-flight', async () => { let n = 0; const f = memoize(async x => { n++; await sleep(10); return x }); await Promise.all([f(1), f(1)]); assert.equal(n, 1) })
+test('failure retried', async () => { let n = 0; const f = memoize(async () => { n++; if (n === 1) throw new Error('x'); return 'ok' }); await f(1).catch(() => {}); await sleep(5); assert.equal(await f(1), 'ok') })
+test('concurrent failure shared then retried', async () => { let n = 0; const f = memoize(async () => { n++; await sleep(5); if (n === 1) throw new Error('x'); return 'ok' }); await Promise.allSettled([f(1), f(1)]); assert.equal(await f(1), 'ok') })
+test('distinct args distinct keys', () => { const f = memoize((...a) => a.length); assert.equal(f('a,b'), 1); assert.equal(f('a', 'b'), 2) })
+test('number vs string', () => { const f = memoize(x => typeof x); assert.equal(f(1), 'number'); assert.equal(f('1'), 'string') })
+test('ttl', () => { let t = 0, n = 0; const f = memoize(() => ++n, { ttl: 5, now: () => t }); f(); t = 10; f(); assert.equal(n, 2) })
+test('invalidate', async () => { let n = 0; const s = makeUserService(async () => ++n); await s.get(1); s.invalidate(); await s.get(1); assert.equal(n, 2) })

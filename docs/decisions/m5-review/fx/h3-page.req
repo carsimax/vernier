@@ -1,0 +1,5 @@
+Requirements:
+R1. `list()` pages with an opaque cursor: it returns `{ items, next }`, and `next` is null on the last page.
+R2. Walking every page returns each item exactly once, in order, including items that share a `createdAt`.
+R3. Every caller of `list()` in the repository keeps working.
+R4. Tests run with `npm test`.

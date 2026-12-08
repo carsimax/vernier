@@ -142,15 +142,6 @@ test('a writer in another directory does not conflict', async ($, on) => {
   await $.agent.report({ agentId: r1.agentId, subagentType: 'vernier:odd-writer', provider: { plugin: 'vernier', tier: 'user' }, status: 'completed', text: '' })
 })
 
-test('a verifier needs a Risk: item line', async ($, on) => {
-  const seen = stubs(on)
-  const refused = await $.agent.spawn(launch('vernier:odd-verifier', 'Verify the change. Risk: none.'))
-  expect(refused.deny).toMatch(/^Verifier refused: an independent verifier runs only/)
-  const admitted = await $.agent.spawn(launch('vernier:odd-verifier', 'Verify the change.\nRisk: item 3 (renames --out)\nBaseline: abc1234'))
-  expect(admitted.deny).toBe(undefined)
-  expect(seen.spawned.length).toBe(1)
-})
-
 test('other agents pass through', async ($, on) => {
   const seen = stubs(on)
   await $.agent.spawn(launch('general-purpose', 'anything'))
@@ -158,13 +149,10 @@ test('other agents pass through', async ($, on) => {
   expect(seen.spawned.length).toBe(2)
 })
 
-test('Controlled Engineering on: writer and verifier launches carry their section', { options: { controlled_engineering: true } }, async ($, on) => {
+test('Controlled Engineering on: writer launches carry their section', { options: { controlled_engineering: true } }, async ($, on) => {
   const seen = stubs(on, { files: [DOC] })
   const w = await $.agent.spawn(launch('vernier:odd-writer', writerPrompt('src/ce.ts')))
-  await $.agent.spawn(launch('vernier:odd-verifier', 'Verify.\nRisk: item 2 (tokens)'))
   expect(seen.spawned[0].prompt).toMatch(/## Controlled Engineering[\s\S]*End your report with `Additions: none`/)
-  expect(seen.spawned[1].prompt).toMatch(/## Controlled Engineering[\s\S]*report that check as unverified/)
-  expect(seen.spawned[1].prompt).not.toMatch(/Additions:/)
   await $.agent.report({ agentId: w.agentId, subagentType: 'vernier:odd-writer', provider: { plugin: 'vernier', tier: 'user' }, status: 'completed', text: '' })
 })
 

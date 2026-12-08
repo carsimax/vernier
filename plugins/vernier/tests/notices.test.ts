@@ -119,14 +119,14 @@ describe('git commit', () => {
 })
 
 describe('settle reminder', () => {
-  test('a declared risk with no verifier attempt is reminded once', () => {
+  test('a declared risk with no code review is reminded once', () => {
     const s = { ...newPromptState(), changed: true }
     expect(settleReminder(s, 'Done.\nRisk: item 2 (token check)')).toMatch(/declares `Risk: item 2`/)
     expect(settleReminder(s, 'Done.\nRisk: item 2 (token check)')).toBe(undefined)
   })
 
-  test('no reminder after a verifier attempt or for Risk: none', () => {
-    const tried = { ...newPromptState(), changed: true, verifierAttempted: true }
+  test('no reminder after a code review or for Risk: none', () => {
+    const tried = { ...newPromptState(), changed: true, reviewed: true }
     expect(settleReminder(tried, 'Risk: item 1 (migration)')).toBe(undefined)
     expect(settleReminder({ ...newPromptState(), changed: true }, 'Risk: none')).toBe(undefined)
   })

@@ -1,0 +1,4 @@
+Requirements:
+R1. A session is invalid from the exact millisecond `expiresAt` on, for every check that decides whether a session may be used or refreshed.
+R2. Behaviour for other sessions is unchanged.
+R3. Tests cover the boundary; tests run with `npm test`.
