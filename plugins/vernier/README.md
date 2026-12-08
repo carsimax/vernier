@@ -2,7 +2,7 @@
 
 Vernier is a Claude Code plugin that adds a disciplined engineering workflow on top of Claude Code: Organic Driven Development (ODD) first, then Receipt-Driven Development (RDD), with native memory and a native code index. It has zero third-party dependencies: everything runs on Claude Code's own primitives, its mods runtime and `git`.
 
-**Status: milestone M1 (ODD core) done; M2 (native memory) in progress, not yet exposed as tools.** What this build includes:
+**Status: milestone M1 (ODD core) done; M2 (native memory) in progress: the memory tools work, the protocol that tells the model when to use them comes next.** What this build includes:
 
 - **The ODD protocol at session start:** steps, task size, high-risk items, the Risk line and delegation rules.
 - **Three agents:** `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces, test-first) and `odd-verifier` (independent checks for high-risk changes).
@@ -12,7 +12,8 @@ Vernier is a Claude Code plugin that adds a disciplined engineering workflow on 
   - `mcp__vernier__risk_assess` classifies the current change as passive, medium or high risk;
   - `mcp__vernier__odd_phase` shows the ODD phase under the prompt;
   - `mcp__vernier__odd_status` reports the feature documents in `odd/tasks/`;
-  - `mcp__vernier__about` reports the installed version.
+  - `mcp__vernier__about` reports the installed version;
+  - memory that persists across sessions, per project (keyed by the git remote) plus personal notes: `mem_save`, `mem_search`, `mem_context`, `mem_get`, `mem_update`, `mem_delete`, `mem_session_summary`, `mem_timeline`, `mem_stats` and `mem_current_project`, all under `mcp__vernier__`. Notes are stored under Claude Code's plugin data folder, never in the repository.
 - **Runtime checks:**
   - agents stay on their allowed models;
   - writer and verifier launches must meet their admission rules;

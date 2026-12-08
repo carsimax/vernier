@@ -193,6 +193,8 @@ export class MemoryStore {
 
   // Folds the log into a new shard generation. Without force, only past the log limit.
   async compact({ force = false } = {}) {
+    // Counting the log first spares a full read after most writes.
+    if (!force && (await this.#list('log')).filter((f) => f.name.endsWith('.json')).length <= this.logLimit) return { compacted: false, reason: 'log under limit' }
     const { state, manifest, version, logs } = await this.load()
     if (!force && logs.length <= this.logLimit) return { compacted: false, reason: 'log under limit' }
     const now = await this.now()

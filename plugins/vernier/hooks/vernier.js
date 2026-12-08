@@ -2,6 +2,8 @@
 // permission check, never at `tool.call` (docs/decisions/m0-runtime-limits.md).
 import { installAdmission } from './lib/admission-guard.js'
 import { installGuard } from './lib/guard-hook.js'
+import { openMemory } from './lib/memory/open.js'
+import { MEMORY_TOOLS, runMemoryTool } from './lib/memory/tools.js'
 import { installModelGuard } from './lib/model-guard.js'
 import { installNotices } from './lib/notices-guard.js'
 import { ODD_PHASES, phaseStatus } from './lib/notices.js'
@@ -82,8 +84,14 @@ export function register(on, options = {}) {
         'before resuming tracked work. Read-only.',
       inputSchema: { type: 'object', properties: {} },
     })
+    for (const tool of MEMORY_TOOLS) await $.tool.register(tool)
     return next(e)
   })
+
+  for (const { name } of MEMORY_TOOLS) {
+    on('tool.run', { tool: `mcp__vernier__${name}` }, async ($, e) => runMemoryTool(await openMemory($), name, e))
+      .catch(($, e, next) => ({ deny: `${name} failed: ${String(next.error?.message ?? 'unknown error').replace(/^(\w*Error: )+/, '')}` }))
+  }
 
   on('tool.run', { tool: 'mcp__vernier__odd_status' }, async ($) => ({ result: statusReport(await featureDocuments($)) }))
     .catch(() => ({ deny: 'odd_status could not read odd/tasks/.' }))

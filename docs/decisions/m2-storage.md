@@ -55,7 +55,7 @@ Each line in a shard, and each log file, holds one operation:
 ```
 
 - **Observation:** the fields `id`, `kind: "observation"`, `title`, `type` (bugfix, decision, architecture, discovery, pattern, config, preference), `scope` (`project` or `personal`), `topic_key`, `content`, `session_id`, `status` (`active` or `needs_review`), `project`, `created_at` and `updated_at`. `content` is capped at 32 KiB.
-- **Session:** the fields `id` (Claude Code's session id), `kind: "session"`, `project`, `started_at`, `ended_at` and `summary`.
+- **Session:** the fields `id` (Claude Code's session id), `kind: "session"`, `project`, `started_at`, `updated_at` and `summary`. **Revised 2026-12-08 (M2.3):** `ended_at` became `updated_at`, the time of the last summary; a session has no reliable end ([m2-tools.md](./m2-tools.md#changes-from-the-roadmap-and-from-m21)).
 
 Engram's prompt capture (`mem_save_prompt`) is left out. Claude Code already keeps the transcript, and the user's prompts are not Vernier's to copy.
 
@@ -78,7 +78,7 @@ Upsert by `topic_key`: `mem_save` looks for the live observation with the same p
 
 ## Compaction
 
-It runs when the log has more than 64 files, at `session.start`, and before an export. It runs inside a tool body or a hook, under the 10 s CPU budget ([M0.3](./m0-runtime-limits.md)), which is roughly 1,000 times what 10,000 observations need.
+It runs when the log has more than 64 files, checked after each write, and before an export. **Revised 2026-12-08 (M2.3):** not at `session.start`; a session that never writes has nothing to compact. It runs inside a tool body or a hook, under the 10 s CPU budget ([M0.3](./m0-runtime-limits.md)), which is roughly 1,000 times what 10,000 observations need.
 
 1. Read `manifest.json` and keep its `version`. Fold the shards it lists and every `log/*.json`.
 2. Write the folded state to new shards `shards/g<gen+1>-<n>.jsonl` (each `.tmp`, then renamed), starting a new shard before 3 MiB. Tombstones are kept for 30 days and dropped after; superseded observations are dropped.
