@@ -55,6 +55,8 @@ Other levers:
 
 ## Recommended model per agent role in this plugin
 
+> **Superseded for Vernier's agents** by [decisions/agent-models.md](../decisions/agent-models.md). That decision uses each model only at its Claude Code default effort, so the Effort column below is background only.
+
 These defaults assume the Anthropic API; see the alias note below for other providers.
 
 | Role | Model | Effort | Rationale |
