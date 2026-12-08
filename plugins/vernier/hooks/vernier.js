@@ -1,9 +1,11 @@
 // Vernier hooks module. A tool's body runs at `tool.run`, after Claude Code's
 // permission check, never at `tool.call` (docs/decisions/m0-runtime-limits.md).
 import { installAdmission } from './lib/admission-guard.js'
+import { installGuard } from './lib/guard-hook.js'
 import { installModelGuard } from './lib/model-guard.js'
 import { installNotices } from './lib/notices-guard.js'
 import { ODD_PHASES, phaseStatus } from './lib/notices.js'
+import { statusReport } from './lib/odd-status.js'
 import { parseEscalation } from './lib/risk-rules.js'
 import { assessRisk } from './lib/risk-snapshot.js'
 
@@ -12,10 +14,24 @@ async function about($) {
   return { result: JSON.stringify({ plugin: manifest.name, version: manifest.version, mods: 'active' }) }
 }
 
+// Every odd/tasks/*.md under the session's directory; none when it is missing.
+export async function featureDocuments($) {
+  const dir = `${await $.session.cwd()}/odd/tasks`
+  let entries
+  try {
+    entries = await $.fs.list(dir)
+  } catch {
+    return []
+  }
+  const files = entries.filter((f) => f.kind === 'file' && f.name.endsWith('.md'))
+  return Promise.all(files.map(async (f) => ({ path: `odd/tasks/${f.name}`, text: await $.fs.read(`${dir}/${f.name}`) })))
+}
+
 export function register(on, options = {}) {
   installAdmission(on, options)
   installModelGuard(on)
   installNotices(on)
+  installGuard(on, options)
 
   on('session.start', async ($, e, next) => {
     await $.tool.register({
@@ -58,8 +74,19 @@ export function register(on, options = {}) {
         required: ['phase'],
       },
     })
+    await $.tool.register({
+      name: 'odd_status',
+      description:
+        'List the ODD feature documents in odd/tasks/ with their branch, objective, task counts by state, the open ' +
+        'tasks and the next one to take; open documents first. Call it for /vernier:status and /vernier:resume, and ' +
+        'before resuming tracked work. Read-only.',
+      inputSchema: { type: 'object', properties: {} },
+    })
     return next(e)
   })
+
+  on('tool.run', { tool: 'mcp__vernier__odd_status' }, async ($) => ({ result: statusReport(await featureDocuments($)) }))
+    .catch(() => ({ deny: 'odd_status could not read odd/tasks/.' }))
 
   on('tool.run', { tool: 'mcp__vernier__odd_phase' }, async ($, e) => {
     if (e.phase === 'clear') {

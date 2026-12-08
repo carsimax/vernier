@@ -20,6 +20,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Decision: M1 admission](./decisions/m1-admission.md) | Writer and verifier admission at `agent.spawn`: surfaces, Spec and Risk grammars, context backstop, batch detection through `turn.step` |
 | [Decision: M1 notices](./decisions/m1-notices.md) | Exploration budget, context backstop, commit slice, conflict-marker refusal, verification reminder and the `odd_phase` status line; `classic.*` hooks skipped for user-tier mods |
 | [Decision: M1 skills](./decisions/m1-skills.md) | Skills `odd-tracking`, `test-first`, `verify-method`, `work-unit-commits`; agent preloading; Controlled Engineering option; their evals |
+| [Decision: M1 commands and guard](./decisions/m1-commands-guard.md) | `/vernier:status` and `/vernier:resume` over the `odd_status` tool; the opt-in deny-only `tool.check` guard for destructive commands and secrets |
 
 ## Plugins
 

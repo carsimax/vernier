@@ -15,6 +15,12 @@
       "title": "Controlled Engineering",
       "description": "Add a section to odd-writer and odd-verifier launches that keeps out machinery nobody asked for (new flags, retries, layers, environments); writers then end with an Additions: line.",
       "default": false
+    },
+    "guard": {
+      "type": "boolean",
+      "title": "Destructive command guard",
+      "description": "Refuse shell commands that destroy work (rm -r on the project or home, git reset --hard, git clean -f, force pushes, DROP TABLE) and any read or edit of secrets (.env, SSH keys, credentials). It only refuses: everything else goes through your normal permissions.",
+      "default": false
     }
   }
 }

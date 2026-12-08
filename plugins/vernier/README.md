@@ -7,9 +7,11 @@ Vernier is a Claude Code plugin that adds a disciplined engineering workflow on 
 - **The ODD protocol at session start:** steps, task size, high-risk items, the Risk line and delegation rules.
 - **Three agents:** `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces, test-first) and `odd-verifier` (independent checks for high-risk changes).
 - **Four skills:** `odd-tracking` (the feature document under `odd/tasks/`), `test-first`, `verify-method` and `work-unit-commits`.
+- **Commands:** `/vernier:status` lists the feature documents and their tasks; `/vernier:resume [feature]` picks tracked work back up where it stopped.
 - **Tools:**
   - `mcp__vernier__risk_assess` classifies the current change as passive, medium or high risk;
   - `mcp__vernier__odd_phase` shows the ODD phase under the prompt;
+  - `mcp__vernier__odd_status` reports the feature documents in `odd/tasks/`;
   - `mcp__vernier__about` reports the installed version.
 - **Runtime checks:**
   - agents stay on their allowed models;
@@ -20,7 +22,9 @@ Vernier is a Claude Code plugin that adds a disciplined engineering workflow on 
 
 ## Options
 
-- `controlled_engineering` (off by default): adds a section to writer and verifier launches that keeps out machinery nobody asked for. Writers then end their report with an `Additions:` line. Set it with `/plugin configure vernier@vernier` or in `/config`.
+- `controlled_engineering` (off by default): adds a section to writer and verifier launches that keeps out machinery nobody asked for. Writers then end their report with an `Additions:` line. - `guard` (off by default): refuses shell commands that destroy work (`rm -r` on the project or home directory, `git reset --hard`, `git clean -f`, force pushes, `DROP TABLE`) and any read or edit of secrets (`.env`, SSH keys, credentials). It only refuses. Everything else goes through your normal permissions.
+
+Set either with `/plugin configure vernier@vernier` or in `/config`.
 
 ## Install
 
