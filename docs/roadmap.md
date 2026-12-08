@@ -33,7 +33,7 @@ The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<c
 | Engram MCP (SQLite + FTS5) | Mod tools `mem_*`, JSON/JSONL storage through `$.fs`, an in-JS inverted index (BM25) | M2 |
 | Engram protocol in CLAUDE.md | Injected memory section plus a `memory-protocol` skill | M2 |
 | CodeGraph (npm, `.codegraph/`) | Not replaced: Claude Code's Grep (ripgrep), Glob and Read, measured as accurate and cheap enough ([M3](./decisions/m3-search-spike.md)) | M3 (cancelled) |
-| Judgment Day (`jd-judge-a/b`, `jd-fix-agent`) | Plugin agents plus a `judgment-day` skill | M4 |
+| Judgment Day (`jd-judge-a/b`, `jd-fix-agent`) | Not reimplemented: one review (Claude Code's `/code-review`, or the `odd-verifier` for risky changes) found every seeded bug ([M4.2](./decisions/m4-review-spike.md)) | M4 (decided) |
 | `work-unit-commits`, `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `skill-creator` | Plugin skills, rewritten | M1, M4 |
 | Skill registry refresh hook | Not needed: Claude Code discovers plugin skills itself | — |
 | RDD engine (`internal/reviewtransaction/*`, ~100 Go files) | Simplified mod engine: assess, freeze, lenses, refuter, one correction, receipt; JSON under `<git-common-dir>/vernier/reviews/` | M5 |
@@ -130,16 +130,16 @@ Parsers such as tree-sitter would be a dependency, so the index was to be lexica
 
 ### M4 — ODD integration (completes product phase 1)
 
-**Status: in progress.** Done: 4.1, decided against a memory mirror of the feature document ([decision](./decisions/m4-resume.md)).
+**Status: in progress.** Done: 4.1, decided against a memory mirror of the feature document ([decision](./decisions/m4-resume.md)); 4.2, decided against Judgment Day ([decision](./decisions/m4-review-spike.md)).
 
 | # | Task | Acceptance |
 |---|---|---|
 | 4.1 | Memory mirror of the feature document under `odd/<feature>/tasks` (the file wins on conflict), and resume through memory then file. **Decided: no mirror.** Resuming from the file alone scored 1.00 with and without Vernier, in a new session and after a stale compaction summary ([M4.1](./decisions/m4-resume.md)) | Eval: a resume in a new session picks the next unfinished task |
-| 4.2 | Judgment Day: `jd-judge-a`, `jd-judge-b` (blind, read-only, with `mem_search`), `jd-fix-agent`, and the `judgment-day` skill (explicit trigger only, at most 2 rounds). Use gentle-shell's newer `judgment-day` text as the reference (sweep budget, frozen-ID re-judgment, severity vocabulary) | Eval on a seeded-bug fixture: both judges find it; the fix needs user approval |
+| 4.2 | Judgment Day: `jd-judge-a`, `jd-judge-b` (blind, read-only, with `mem_search`), `jd-fix-agent`, and the `judgment-day` skill (explicit trigger only, at most 2 rounds). Use gentle-shell's newer `judgment-day` text as the reference (sweep budget, frozen-ID re-judgment, severity vocabulary). **Decided: not built.** In 52 runs on seeded-bug fixtures, a single review found every bug, including all five in a 200-line change, so a second judge added nothing ([M4.2](./decisions/m4-review-spike.md)) | Eval on a seeded-bug fixture: both judges find it; the fix needs user approval |
 | 4.3 | Remaining skills, rewritten: `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `systemic-issue-triage` | One eval each |
 | 4.4 | Mod UI: an `AbovePrompt` band (feature, current task, last Risk line); a Changes pane (git status and diffs for the repo and its worktrees); an ODD tasks pane rendering `odd/tasks/*.md`, amber when the plan goes stale; an `AgentRow` decoration | Visible in the terminal; nothing breaks in `-p` |
 
-**Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; Judgment Day works; all tests and evals pass.
+**Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; all tests and evals pass.
 
 ### M5 — RDD (product phase 2)
 

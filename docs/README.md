@@ -21,6 +21,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Decision: M1 notices](./decisions/m1-notices.md) | Exploration budget, context backstop, commit slice, conflict-marker refusal, verification reminder and the `odd_phase` status line; `classic.*` hooks skipped for user-tier mods |
 | [Decision: M1 skills](./decisions/m1-skills.md) | Skills `odd-tracking`, `test-first`, `verify-method`, `work-unit-commits`; agent preloading; Controlled Engineering option; their evals |
 | [Decision: M1 exit run](./decisions/m1-exit.md) | Evidence for M1's exit: a lockout feature delivered under ODD on a sample repo, and the eval suite green |
+| [Decision: M4 review spike](./decisions/m4-review-spike.md) | No Judgment Day: 52 reviews of seeded-bug fixtures (plain, `/code-review`, `odd-verifier`) each found every bug, so a second blind judge adds nothing |
 | [Decision: M4 resume](./decisions/m4-resume.md) | No memory mirror of the feature document: resuming from the file scores 1.00 with and without Vernier, in a new session and after a stale compaction summary; two regression evals |
 | [Decision: M3 search spike](./decisions/m3-search-spike.md) | No code index: 120 runs on 20 structural questions (Go and TypeScript, Haiku and Sonnet) show Grep, Glob and Read accurate for 2k to 8k tokens per question; a search guide adds nothing |
 | [Decision: M3 inventory](./decisions/m3-inventory.md) | Superseded. Probe findings kept: in a worktree `$.session.repo().root` is the main tree, `info/exclude` is shared, `$.process.run` truncates at 4 MiB |
