@@ -78,7 +78,7 @@ Upsert by `topic_key`: `mem_save` looks for the live observation with the same p
 
 ## Compaction
 
-It runs when the log has more than 64 files, checked after each write, and before an export. **Revised 2026-12-08 (M2.3):** not at `session.start`; a session that never writes has nothing to compact. It runs inside a tool body or a hook, under the 10 s CPU budget ([M0.3](./m0-runtime-limits.md)), which is roughly 1,000 times what 10,000 observations need.
+It runs when the log has more than 64 files, checked after each write. **Revised 2026-12-08 (M2.3):** not at `session.start`; a session that never writes has nothing to compact. **Revised 2026-12-08 (M2.5):** not before an export either; the export reads the folded state, so a compaction would not change it ([m2-share.md](./m2-share.md#compaction)). It runs inside a tool body or a hook, under the 10 s CPU budget ([M0.3](./m0-runtime-limits.md)), which is roughly 1,000 times what 10,000 observations need.
 
 1. Read `manifest.json` and keep its `version`. Fold the shards it lists and every `log/*.json`.
 2. Write the folded state to new shards `shards/g<gen+1>-<n>.jsonl` (each `.tmp`, then renamed), starting a new shard before 3 MiB. Tombstones are kept for 30 days and dropped after; superseded observations are dropped.

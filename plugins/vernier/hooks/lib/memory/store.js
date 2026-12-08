@@ -179,10 +179,12 @@ export class MemoryStore {
     return op
   }
 
-  async put(entity) {
+  // `at` stamps the operation with another time than now, for an import
+  // that must be ordered by when the note was written.
+  async put(entity, { at: stamp } = {}) {
     if (!entity || typeof entity.id !== 'string') throw new Error('put needs an entity with an id')
     if (typeof entity.content === 'string' && utf8(entity.content) > CONTENT_LIMIT) throw new Error(`content is over ${CONTENT_LIMIT} bytes`)
-    const at = await this.now()
+    const at = Number.isFinite(stamp) ? stamp : await this.now()
     return this.#append({ op: 'put', at, opId: await this.#opId(at), entity })
   }
 

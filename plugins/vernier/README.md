@@ -13,7 +13,7 @@ Vernier is a Claude Code plugin that adds a disciplined engineering workflow on 
   - `mcp__vernier__odd_phase` shows the ODD phase under the prompt;
   - `mcp__vernier__odd_status` reports the feature documents in `odd/tasks/`;
   - `mcp__vernier__about` reports the installed version;
-  - memory that persists across sessions, per project (keyed by the git remote) plus personal notes: `mem_save`, `mem_search`, `mem_context`, `mem_get`, `mem_update`, `mem_delete`, `mem_session_summary`, `mem_timeline`, `mem_stats` and `mem_current_project`, all under `mcp__vernier__`. Notes are stored under Claude Code's plugin data folder, never in the repository.
+  - memory that persists across sessions, per project (keyed by the git remote) plus personal notes: `mem_save`, `mem_search`, `mem_context`, `mem_get`, `mem_update`, `mem_delete`, `mem_session_summary`, `mem_timeline`, `mem_stats` and `mem_current_project`, all under `mcp__vernier__`. Notes are stored under Claude Code's plugin data folder. They reach the repository only when you ask: `mem_export` writes the project's notes to `.vernier/memory/` (one JSON file per note, to review and commit), and `mem_import` reads a teammate's back.
 - **Runtime checks:**
   - agents stay on their allowed models;
   - writer and verifier launches must meet their admission rules;

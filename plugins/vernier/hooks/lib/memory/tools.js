@@ -2,13 +2,11 @@
 // resolved project, the session id, the two stores, a clock and a random
 // source. Each handler returns { result } (JSON text) or { deny } (an error
 // that says how to fix the call).
+import { SCOPES, STATUSES, TITLE_MAX, TOPIC_MAX, TYPES } from './schema.js'
+import { SHARE_DIR, exportNotes, importNotes } from './share.js'
 import { CONTENT_LIMIT, visible } from './store.js'
 
-export const TYPES = ['bugfix', 'decision', 'architecture', 'discovery', 'pattern', 'config', 'preference']
-export const SCOPES = ['project', 'personal']
-export const STATUSES = ['active', 'needs_review']
-export const TITLE_MAX = 200
-export const TOPIC_MAX = 120
+export { SCOPES, STATUSES, TITLE_MAX, TOPIC_MAX, TYPES }
 export const SNIPPET = 300
 export const SUMMARY_PREVIEW = 4000
 const utf8 = (s) => new TextEncoder().encode(s).length
@@ -137,6 +135,22 @@ export const MEMORY_TOOLS = [
     description: "Counts of this project's and the personal memory: notes by type and status, sessions, and storage files.",
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'mem_export',
+    description:
+      `Write this project's notes to ${SHARE_DIR}/ in the repository, one JSON file per note, so they can be ` +
+      'reviewed and committed for teammates. Personal notes and session summaries stay out. A note deleted here has ' +
+      'its file removed; files of notes this machine never had stay. Only when the user asks to export or share memory.',
+    inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'mem_import',
+    description:
+      `Read the notes in ${SHARE_DIR}/ of the repository into this project's memory, keeping whichever version of a ` +
+      'note is newer. Importing twice changes nothing. Only when the user asks, for example after pulling notes a ' +
+      'teammate exported.',
+    inputSchema: { type: 'object', properties: {} },
+  },
 ]
 
 const json = (value) => ({ result: JSON.stringify(value, null, 2) })
@@ -192,9 +206,10 @@ function checkFields(input, { partial }) {
 }
 
 export class Memory {
-  // project: { key, source, root } or undefined; stores: { project?, personal }.
-  constructor({ project, sessionId, stores, now, random }) {
-    Object.assign(this, { project, sessionId, stores, now, random })
+  // project: { key, source, root } or undefined; stores: { project?, personal };
+  // fs: the file system the shared notes are written to (mem_export, mem_import).
+  constructor({ project, sessionId, stores, now, random, fs }) {
+    Object.assign(this, { project, sessionId, stores, now, random, fs })
   }
 
   async #newId(at) {
@@ -402,6 +417,30 @@ export class Memory {
     }
     return json({ project: this.project?.key, source: this.project?.source, project_memory: await describe(this.stores.project), personal_memory: await describe(this.stores.personal) })
   }
+
+  #shared() {
+    if (!this.stores.project || !this.project?.root) return {}
+    return { dir: `${this.project.root}/${SHARE_DIR}` }
+  }
+
+  async export_notes() {
+    const { dir } = this.#shared()
+    if (!dir) return this.#noProject()
+    const report = await exportNotes({ fs: this.fs, store: this.stores.project, dir })
+    return json({
+      dir: SHARE_DIR,
+      ...report,
+      next: report.written || report.removed ? `Review the changes in ${SHARE_DIR}/ and commit them to share.` : 'Nothing changed.',
+    })
+  }
+
+  async import_notes() {
+    const { dir } = this.#shared()
+    if (!dir) return this.#noProject()
+    const { invalid, ...counts } = await importNotes({ fs: this.fs, store: this.stores.project, dir, project: this.project.key })
+    if (counts.imported) await this.stores.project.compact()
+    return json({ dir: SHARE_DIR, ...counts, ...(invalid.length ? { invalid } : {}) })
+  }
 }
 
 // Tool name → handler.
@@ -416,6 +455,8 @@ export const HANDLERS = {
   mem_session_summary: 'session_summary',
   mem_timeline: 'timeline',
   mem_stats: 'stats',
+  mem_export: 'export_notes',
+  mem_import: 'import_notes',
 }
 
 export function runMemoryTool(memory, name, input = {}) {

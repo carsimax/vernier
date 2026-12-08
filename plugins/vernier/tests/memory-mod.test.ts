@@ -49,3 +49,11 @@ test('a failure inside a tool is reported, not thrown', async ($, on) => {
   expect(answer.isError).toBe(true)
   expect(answer.text).toContain('mem_stats failed: the plugin data folder is unknown')
 })
+
+test('mem_export writes the notes into the repository and mem_import reads them back', async ($, on) => {
+  const fs = wire(on)
+  const saved = parse(await $.tool.call({ tool: 'mcp__vernier__mem_save', title: 'Chose JWT for auth', content: 'What: JWT.', type: 'decision' }))
+  expect(parse(await $.tool.call({ tool: 'mcp__vernier__mem_export' }))).toMatchObject({ dir: '.vernier/memory', written: 1 })
+  expect(JSON.parse(fs.files.get(`/w/app/.vernier/memory/${saved.id}.json`).data).title).toBe('Chose JWT for auth')
+  expect(parse(await $.tool.call({ tool: 'mcp__vernier__mem_import' }))).toEqual({ dir: '.vernier/memory', imported: 0, skipped: 1 })
+})

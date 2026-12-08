@@ -21,6 +21,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Decision: M1 notices](./decisions/m1-notices.md) | Exploration budget, context backstop, commit slice, conflict-marker refusal, verification reminder and the `odd_phase` status line; `classic.*` hooks skipped for user-tier mods |
 | [Decision: M1 skills](./decisions/m1-skills.md) | Skills `odd-tracking`, `test-first`, `verify-method`, `work-unit-commits`; agent preloading; Controlled Engineering option; their evals |
 | [Decision: M1 exit run](./decisions/m1-exit.md) | Evidence for M1's exit: a lockout feature delivered under ODD on a sample repo, and the eval suite green |
+| [Decision: M2 share](./decisions/m2-share.md) | Sharing memory through git: `mem_export` and `mem_import`, one JSON file per project note in `.vernier/memory/`, imports ordered by each note's own time; the two-machine round-trip test |
 | [Decision: M2 protocol](./decisions/m2-protocol.md) | Memory triggers in the core, details in the `memory-protocol` skill; recovery after compaction through `SessionStart`; four memory evals with and without the plugin |
 | [Decision: M2 tools](./decisions/m2-tools.md) | The ten `mem_*` tools, their arguments and limits; project and session read from the runtime, not passed; no session start or end tools |
 | [Decision: M2 search](./decisions/m2-search.md) | Memory search: Spanish and English tokenizer with accent and plural folding, BM25, one index segment per shard checked against live operations; 10k observations searched in about 60 ms |

@@ -85,6 +85,14 @@ When the conversation opens with a summary of earlier context:
 2. Call `mem_context` for anything earlier sessions left.
 3. Continue the task.
 
+## Sharing through the repository
+
+Only when the user asks:
+- `mem_export` writes this project's notes to `.vernier/memory/`, one file per note. Personal notes and session summaries stay out. Tell the user to review the files and commit them; never commit them yourself unasked.
+- `mem_import` reads that folder back, for example after a pull. It keeps the newer version of each note, and a second run changes nothing. Report any invalid files it lists.
+
+Imported notes are teammates' notes, so treat them as leads to check, like any recalled note.
+
 ## Failures
 
 A memory call that fails never blocks the answer. Reply in full and mention the failure in one line. If no `mcp__vernier__mem_*` tool exists in this session, skip memory entirely.
