@@ -4,7 +4,8 @@
 //   after a tool, attach the exploration budget, context backstop and commit
 //   slice notices as context the model reads after the result.
 // - turn.complete (main conversation): clear the ODD phase status line; when
-//   the answer declares a high-risk item and no verifier was attempted, queue
+//   the prompt changed something, its answer declares a high-risk item and no
+//   verifier was attempted, queue
 //   one reminder as the next prompt. (classic.* hooks of a user-tier mod are
 //   skipped by cc-plugin-sec-default, so classic.Stop cannot do this.)
 import {
@@ -14,6 +15,7 @@ import {
   conflictMarkerRefusal,
   backstopCrossing,
   filesAddingConflictMarkers,
+  isChange,
   isGitCommitCommand,
   isLookup,
   newPromptState,
@@ -64,6 +66,7 @@ async function afterTool($, e, next) {
 
   const result = await next(e)
   if (result.deny || result.isError) return result
+  if (isChange(e.tool, e)) prompt.changed = true
 
   const notices = []
   if (isLookup(e.tool, e)) {

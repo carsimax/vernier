@@ -103,6 +103,7 @@ test('a final Risk: item without a verifier queues one reminder', async ($, on) 
   const seen = stubs(on)
   const risky = 'Done.\nRisk: item 3 (renames --out)'
   await newPrompt($)
+  await $.tool.call({ tool: 'Edit', file_path: 'src/cli.js', old_string: 'a', new_string: 'b' })
   await endTurn($, risky)
   await new Promise((r) => setTimeout(r, 0))
   const reminders = seen.submitted.filter((e) => e.text.startsWith('Vernier verification reminder'))
@@ -128,6 +129,7 @@ test('a verifier attempt, even a refused one, silences the reminder', async ($, 
   await newPrompt($)
   const r = await $.agent.spawn({ tool_use_id: 't', prompt: 'Verify. Risk: none.', description: 'v', subagentType: 'vernier:odd-verifier', parentModel: 'claude-opus-5-5', background: false, fork: false })
   expect(r.deny).toMatch(/^Verifier refused/)
+  await $.tool.call({ tool: 'Edit', file_path: 'src/cli.js', old_string: 'a', new_string: 'b' })
   await endTurn($, 'Risk: item 3 (x)')
   await new Promise((r) => setTimeout(r, 0))
   expect(seen.submitted.length).toBe(1)
@@ -141,4 +143,21 @@ test('odd_phase shows the phase and clears it at the end of the turn', async ($,
   expect(bad.text).toMatch(/^Unknown phase "coding"/)
   await endTurn($)
   expect(seen.status).toEqual(['ODD · implementing…', undefined])
+})
+
+test('a Risk line on a proposal, with only reads in the prompt, gets no reminder', async ($, on) => {
+  const seen = stubs(on)
+  await newPrompt($)
+  await $.tool.call({ tool: 'Read', file_path: 'db/migrations/001_users.sql' })
+  await $.tool.call({ tool: 'Bash', command: 'git status' })
+  await endTurn($, 'Write 002_users.sql instead?\nRisk: item 1 (migration)')
+  await new Promise((r) => setTimeout(r, 0))
+  expect(seen.submitted.length).toBe(1)
+
+  // The same answer after an edit is reminded.
+  await newPrompt($)
+  await $.tool.call({ tool: 'Write', file_path: 'db/migrations/002_users.sql', content: 'x' })
+  await endTurn($, 'Wrote 002.\nRisk: item 1 (migration)')
+  await new Promise((r) => setTimeout(r, 0))
+  expect(seen.submitted.filter((e) => e.text.startsWith('Vernier verification reminder')).length).toBe(1)
 })

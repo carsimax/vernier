@@ -49,8 +49,24 @@ export function isLookup(tool, input) {
   return tool === 'Bash' && isLookupCommand(input?.command ?? '')
 }
 
+// A call that may have changed the repository: a file edit, a shell command
+// that is not a lookup, or a writer launch.
+export function isChange(tool, input) {
+  if (tool === 'Edit' || tool === 'Write' || tool === 'NotebookEdit' || tool === 'MultiEdit') return true
+  if (tool === 'Agent') return input?.subagent_type === 'vernier:odd-writer'
+  if (tool !== 'Bash') return false
+  const segments = String(input?.command ?? '').split(/&&|\|\||;|\||\n/).map((x) => x.trim()).filter(Boolean)
+  return !segments.every((segment) => {
+    const words = segment.split(/\s+/)
+    return isLookupCommand(segment) || (words[0] === 'git' && GIT_STATE.has(words[1]))
+  })
+}
+
+// Read-only git commands that report state rather than explore code.
+const GIT_STATE = new Set(['status', 'diff', 'rev-parse', 'describe', 'merge-base'])
+
 export function newPromptState() {
-  return { lookups: 0, bytes: 0, explorationNoticed: false, verifierAttempted: false, reminded: false }
+  return { lookups: 0, bytes: 0, explorationNoticed: false, verifierAttempted: false, reminded: false, changed: false }
 }
 
 // Counts one lookup; returns the notice the first time the budget is passed.
@@ -228,8 +244,10 @@ export function conflictMarkerRefusal(files) {
 // verifier launch attempted in the user's prompt gets one reminder; the
 // reminder's own turn cannot earn another.
 
+// Only for a prompt that changed something: a Risk line on a proposal has
+// nothing to verify yet.
 export function settleReminder(state, finalText) {
-  if (state.reminded || state.verifierAttempted) return undefined
+  if (state.reminded || state.verifierAttempted || !state.changed) return undefined
   const item = declaredHighRiskItem(finalText ?? '')
   if (item === undefined) return undefined
   state.reminded = true

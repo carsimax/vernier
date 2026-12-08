@@ -2,7 +2,7 @@ import { describe, expect, test } from 'claude-code/testing'
 import {
   authoredLines, backstopCrossing, commitDirectory, commitSliceReport, commitPlan,
   conflictMarkerRefusal, filesAddingConflictMarkers, isGitCommitCommand, isLookup, isLookupCommand,
-  newPromptState, phaseStatus, recordLookup, settleReminder, utf8Length,
+  isChange, newPromptState, phaseStatus, recordLookup, settleReminder, utf8Length,
 } from '../hooks/lib/notices.js'
 
 describe('exploration budget', () => {
@@ -120,15 +120,30 @@ describe('git commit', () => {
 
 describe('settle reminder', () => {
   test('a declared risk with no verifier attempt is reminded once', () => {
-    const s = newPromptState()
+    const s = { ...newPromptState(), changed: true }
     expect(settleReminder(s, 'Done.\nRisk: item 2 (token check)')).toMatch(/declares `Risk: item 2`/)
     expect(settleReminder(s, 'Done.\nRisk: item 2 (token check)')).toBe(undefined)
   })
 
   test('no reminder after a verifier attempt or for Risk: none', () => {
-    const tried = { ...newPromptState(), verifierAttempted: true }
+    const tried = { ...newPromptState(), changed: true, verifierAttempted: true }
     expect(settleReminder(tried, 'Risk: item 1 (migration)')).toBe(undefined)
-    expect(settleReminder(newPromptState(), 'Risk: none')).toBe(undefined)
+    expect(settleReminder({ ...newPromptState(), changed: true }, 'Risk: none')).toBe(undefined)
+  })
+
+  test('no reminder when the prompt changed nothing: a Risk line on a proposal', () => {
+    expect(settleReminder(newPromptState(), 'I propose 002_users.sql.\nRisk: item 1 (migration)')).toBe(undefined)
+  })
+
+  test('what counts as a change', () => {
+    expect(isChange('Edit', { file_path: 'a' })).toBe(true)
+    expect(isChange('Write', { file_path: 'a' })).toBe(true)
+    expect(isChange('NotebookEdit', {})).toBe(true)
+    expect(isChange('Bash', { command: 'npm test' })).toBe(true)
+    expect(isChange('Bash', { command: 'git status && cat a' })).toBe(false)
+    expect(isChange('Agent', { subagent_type: 'vernier:odd-writer' })).toBe(true)
+    expect(isChange('Agent', { subagent_type: 'vernier:odd-explorer' })).toBe(false)
+    expect(isChange('Read', { file_path: 'a' })).toBe(false)
   })
 })
 

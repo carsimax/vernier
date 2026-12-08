@@ -18,7 +18,7 @@ Each notice goes to the model as `context` on the result of the tool call that t
 | Context backstop | The main context reaches the smaller of 150k tokens and 15% of the window (`$.session.usage()`, checked after every main tool call) | Once per crossing; dropping below (for example after compaction) re-arms it |
 | Commit slice | A successful foreground `git commit` on a branch that is not the default one: authored lines since the merge base (lock files and minified files excluded) against 400 | After each such commit |
 | Conflict markers | A `git commit` whose recorded content would add a full set of markers (`<<<<<<<`, `=======`, `>>>>>>>`) in one file | A refusal before the command runs |
-| Verification reminder | The main turn ends with an answer declaring `Risk: item N`, and no `odd-verifier` launch was attempted (admitted or refused) during the user's prompt | Once per user prompt, as the next prompt, sent with `$.prompt.submit` |
+| Verification reminder | The main turn ends with an answer declaring `Risk: item N`, the user's prompt changed something (an Edit, Write or NotebookEdit; a Bash command that is not a lookup or a read-only git command; or an `odd-writer` launch), and no `odd-verifier` launch was attempted (admitted or refused) | Once per user prompt, as the next prompt, sent with `$.prompt.submit` |
 
 `mcp__vernier__odd_phase` takes `authorizing`, `exploring`, `researching`, `deciding`, `planning`, `implementing`, `checking`, `closing` or `clear`. It pins `ODD · <phase>…` with `$.ui.status`, and the end of the main turn clears it. The core asks the model to call it when the phase changes during a change, never for questions. It also says that notices are context, not requests.
 
@@ -27,6 +27,7 @@ Each notice goes to the model as `context` on the result of the tool call that t
 - **`classic.*` hooks of a user-tier mod are skipped.** `cc-plugin-sec-default` sits outermost and passes `classic.Stop` and `classic.UserPromptSubmit` on without calling them. The debug log says so: "its classic.Stop hook was skipped". So:
   - the per-prompt reset uses `prompt.submit`;
   - the settle reminder uses `turn.complete` with `$.prompt.submit`, not a Stop-hook block.
+- **Revised 2026-12-08 (WU8): only after a change.** The `applied-migration` eval showed the reminder firing on an answer that only *proposed* a forward migration with `Risk: item 1`. The model then answered the reminder instead, and its final message lost the proposal; once it even switched to `Risk: none`. There is nothing to verify before a change exists, so the reminder now needs a change in the prompt (`isChange` in `notices.js`). The case passed 3/3 after the fix.
 - **The reminder must not reset its own state.** A prompt whose `origin.kind` is `plugin` leaves the counters alone, so the reminder's own turn cannot earn a second reminder. Verified live: one reminder, one verifier, and no loop when the second answer repeats the Risk line.
 - **The final text is `e.answer` on `turn.complete`** (with `reason: 'answer'`), not the result of `next(e)`.
 - **The conflict check runs before the command, so it predicts staging.**
