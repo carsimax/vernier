@@ -23,6 +23,10 @@ claude plugin validate --strict . >/dev/null
 claude plugin validate --strict "$plugin" >/dev/null
 echo 'ok'
 
+echo '== frontmatter lint (model and effort policy)'
+scripts/lint-frontmatter.sh "$plugin"
+echo 'ok'
+
 echo '== mod tests'
 claude plugin test "$plugin"
 
@@ -52,5 +56,6 @@ echo 'ok'
 
 if [ "$run_evals" = 1 ]; then
   echo '== evals'
-  claude plugin eval "$plugin" --allow-tools mcp__vernier__about --ablation none --no-publish
+  # --scaffold runs each case's fixture.sh (files written in this repository).
+  claude plugin eval "$plugin" --scaffold --allow-tools mcp__vernier__about Edit Write --ablation none --no-publish
 fi
