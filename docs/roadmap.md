@@ -118,9 +118,11 @@ Evals `about-tool`, `question-read-only`, `ambiguous-intent`, `small-risk-line`,
 
 Parsers such as tree-sitter would be a dependency, so the index is lexical: per-language rules for definitions, imports and references. It is less precise than a real parser, and its limits are documented.
 
+**Status: in progress.** Done: 3.1, the inventory, the index location per worktree and its exclude line ([decision](./decisions/m3-inventory.md)).
+
 | # | Task | Acceptance |
 |---|---|---|
-| 3.1 | File inventory from `git ls-files`; index under `.vernier/index/`, added to `.git/info/exclude` | Works in worktrees (each has its own index) |
+| 3.1 | File inventory from `git ls-files`; index under `.vernier/index/`, added to `.git/info/exclude` (the common directory's, which covers every worktree; the root from `git rev-parse --show-toplevel`, [M3.1](./decisions/m3-inventory.md)) | Works in worktrees (each has its own index) |
 | 3.2 | Extractors for TS/JS, Go and Python first, then Rust, Java, C#, PHP and Ruby: definitions, imports and exports, identifier references | Precision and recall measured against hand-labelled fixtures; at least 90 % of definitions for the first three languages |
 | 3.3 | Incremental sync driven by `git status` and file mtimes, done in chunks that fit the handler time budget | Re-index after a 1-file edit in under 1 s on `reference/gentle-ai` |
 | 3.4 | Tools: `code_explore` (question → ranked symbols and files with `path:line`), `code_query`, `code_node`, `code_callers`, `code_callees`, `code_impact`, `code_affected` (changed files → dependents) | Benchmark against Grep on 10 structural questions about `reference/gentle-ai`: fewer calls and tokens |

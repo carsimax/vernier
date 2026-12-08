@@ -21,6 +21,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Decision: M1 notices](./decisions/m1-notices.md) | Exploration budget, context backstop, commit slice, conflict-marker refusal, verification reminder and the `odd_phase` status line; `classic.*` hooks skipped for user-tier mods |
 | [Decision: M1 skills](./decisions/m1-skills.md) | Skills `odd-tracking`, `test-first`, `verify-method`, `work-unit-commits`; agent preloading; Controlled Engineering option; their evals |
 | [Decision: M1 exit run](./decisions/m1-exit.md) | Evidence for M1's exit: a lockout feature delivered under ODD on a sample repo, and the eval suite green |
+| [Decision: M3 inventory](./decisions/m3-inventory.md) | Code index location per worktree, its `info/exclude` line, and the source-file inventory from `git ls-files`, listed in parts past the 4 MiB output limit |
 | [Decision: M2 Engram](./decisions/m2-engram.md) | No import from Engram: Vernier's memory is a separate system; no SQLite reader needed |
 | [Decision: M2 share](./decisions/m2-share.md) | Sharing memory through git: `mem_export` and `mem_import`, one JSON file per project note in `.vernier/memory/`, imports ordered by each note's own time; the two-machine round-trip test |
 | [Decision: M2 protocol](./decisions/m2-protocol.md) | Memory triggers in the core, details in the `memory-protocol` skill; recovery after compaction through `SessionStart`; four memory evals with and without the plugin |
