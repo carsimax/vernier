@@ -26,25 +26,25 @@ The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<c
 | ODD routing text injected into `~/.claude/CLAUDE.md` | A short always-on core through the plugin's `SessionStart` command hook (user-tier mods cannot reach the system prompt: [M0.4](./decisions/m0-instruction-delivery.md)) plus lazy cards as skills, after gentle-shell's `assets/orchestrator*.md` | M0, M1 |
 | gentle-shell runtime enforcement (writer and verifier admission, budget notices, commit slice, conflict markers) | Mod `agent.spawn`, `tool.call` and `tool.check` hooks | M1 |
 | gentle-shell Changes, Todo and Agents cards | Mod panes and an `AbovePrompt` band | M4 |
-| gentle-shell profiles and orchestrator mode | `userConfig` | M6 |
+| gentle-shell profiles and orchestrator mode | `userConfig` | M7 |
 | Worker classes `odd-explorer`, `odd-worker`, `odd-verify` | Plugin agents `agents/odd-{explorer,writer,verifier}.md` | M1 |
 | Feature document `odd/tasks/<feature>.md` | Same format, maintained by the `odd-tracking` skill | M1 |
 | `gentle-ai review assess` risk classifier (`risk.go`) | Mod tool `risk_assess`: git diff through `$.process.run`, path and content token rules re-implemented in JS | M1 |
-| Engram MCP (SQLite + FTS5) | Mod tools `mem_*`, JSON/JSONL storage through `$.fs`, an in-JS inverted index (BM25) | M2 |
-| Engram protocol in CLAUDE.md | Injected memory section plus a `memory-protocol` skill | M2 |
+| Engram MCP (SQLite + FTS5) | Claude Code's native auto memory ([M5.1](./decisions/m5-memory.md)); Vernier's own `mem_*` tools (M2) were removed after losing to it | M2 |
+| Engram protocol in CLAUDE.md | None: auto memory saves and recalls unprompted ([M5.1](./decisions/m5-memory.md)) | M5 |
 | CodeGraph (npm, `.codegraph/`) | Not replaced: Claude Code's Grep (ripgrep), Glob and Read, measured as accurate and cheap enough ([M3](./decisions/m3-search-spike.md)) | M3 (cancelled) |
 | Judgment Day (`jd-judge-a/b`, `jd-fix-agent`) | Not reimplemented: one review (Claude Code's `/code-review`, or the `odd-verifier` for risky changes) found every seeded bug ([M4.2](./decisions/m4-review-spike.md)) | M4 (decided) |
 | `work-unit-commits`, `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `skill-creator` | Plugin skills, rewritten | M1, M4 |
 | Skill registry refresh hook | Not needed: Claude Code discovers plugin skills itself | — |
-| RDD engine (`internal/reviewtransaction/*`, ~100 Go files) | Simplified mod engine: assess, freeze, lenses, refuter, one correction, receipt; JSON under `<git-common-dir>/vernier/reviews/` | M5 |
-| Review lens agents (4R + refuter) | Plugin agents `review-{risk,resilience,readability,reliability,refuter}.md` | M5 |
-| RDD Stop gate (`gentle-ai review stop-hook`) | Mod `session.start` baseline plus a `Stop` hook decision in `hooks/hooks.json` | M5 |
-| Persona output styles, themes | `output-styles/` and mod themes (optional) | M6 |
+| RDD engine (`internal/reviewtransaction/*`, ~100 Go files) | Simplified mod engine: assess, freeze, lenses, refuter, one correction, receipt; JSON under `<git-common-dir>/vernier/reviews/` | M6 |
+| Review lens agents (4R + refuter) | Plugin agents `review-{risk,resilience,readability,reliability,refuter}.md` | M6 |
+| RDD Stop gate (`gentle-ai review stop-hook`) | Mod `session.start` baseline plus a `Stop` hook decision in `hooks/hooks.json` | M6 |
+| Persona output styles, themes | `output-styles/` and mod themes (optional) | M7 |
 | context7 MCP, `gga`, telemetry | Dropped: third-party or network services | — |
 
 ## Milestones
 
-Product phase 1 = M0–M4. Product phase 2 = M5. M6 is polish and release.
+Product phase 1 = M0–M4. M5 refines and hardens it and ships 0.1.0. Product phase 2 = M6. M7 is polish and the 1.0 release.
 
 ### M0 — Foundation and spikes
 
@@ -103,7 +103,7 @@ Evals `about-tool`, `question-read-only`, `ambiguous-intent`, `small-risk-line`,
 
 ### M2 — Native memory (Engram replacement)
 
-**Status: done (2026-12-08).** Done: 2.1, the store and its crash and concurrency tests ([decision](./decisions/m2-storage.md)); 2.2, search at about 60 ms over 10k observations ([decision](./decisions/m2-search.md)); 2.3, ten `mem_*` tools ([decision](./decisions/m2-tools.md)); 2.4, the memory protocol and its evals ([decision](./decisions/m2-protocol.md)); 2.5, `mem_export` and `mem_import` through `.vernier/memory/` ([decision](./decisions/m2-share.md)); 2.6, no Engram import, since Vernier's memory is a separate system ([decision](./decisions/m2-engram.md)).
+**Status: done (2026-12-08); superseded by native auto memory in [M5.1](./decisions/m5-memory.md), and its code removed.** Done: 2.1, the store and its crash and concurrency tests ([decision](./decisions/m2-storage.md)); 2.2, search at about 60 ms over 10k observations ([decision](./decisions/m2-search.md)); 2.3, ten `mem_*` tools ([decision](./decisions/m2-tools.md)); 2.4, the memory protocol and its evals ([decision](./decisions/m2-protocol.md)); 2.5, `mem_export` and `mem_import` through `.vernier/memory/` ([decision](./decisions/m2-share.md)); 2.6, no Engram import, since Vernier's memory is a separate system ([decision](./decisions/m2-engram.md)).
 
 | # | Task | Acceptance |
 |---|---|---|
@@ -141,26 +141,48 @@ Parsers such as tree-sitter would be a dependency, so the index was to be lexica
 
 **Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; all tests and evals pass. **Met:** [phase-1 exit run](./decisions/m4-resume.md#phase-1-exit-run-2026-12-08); full eval suite green.
 
-### M5 — RDD (product phase 2)
+### M5 — Refinement and hardening (ships 0.1.0)
+
+Every piece of Vernier is measured against what Claude Code already does, as the code index was in [M3](./decisions/m3-search-spike.md). The order of preference: (1) Claude Code's native features, (2) Vernier's port of Gentle-AI and gentle-shell, (3) cds-skills. A piece survives only when evals show it beats the native option; a tie goes to native, and Vernier stops doing that job. What survives is then hardened.
+
+Method for each comparison: the same eval cases run in three arms, five runs each: Claude Code with the native feature configured and no plugin; Vernier; and cds-skills (a copy outside `reference/`, since `plugin eval` writes into the plugin's folder). Each comparison gets a decision record.
+
+| # | Piece | Native contender | Acceptance |
+|---|---|---|---|
+| 5.1 | Memory: `mem_*` tools and the memory protocol. **Done: native wins.** Auto memory recalled every fact in every run, while Vernier's pull-based recall missed facts a task needed without naming them; Vernier's memory removed ([M5.1](./decisions/m5-memory.md)) | Auto memory (`MEMORY.md` and memory files) | Three-arm evals on saving, recall in a new session and recall after compaction; decision record |
+| 5.2 | `odd-explorer` | The built-in Explore subagent | Three-arm evals on mapping questions (answer correctness, tokens); decision record |
+| 5.3 | `odd-verifier`, `risk_assess`, the Risk line and the settle reminder | `/code-review`, `/security-review` | Three-arm evals on seeded high-risk changes; decision record |
+| 5.4 | `odd-writer` and writer admission | General-purpose subagent with `isolation: worktree` | Three-arm evals on parallel units and on overlapping surfaces; decision record |
+| 5.5 | Feature document, `odd-tracking`, `/vernier:resume`, `/vernier:status` | Plan mode with its plan file, native tasks, `--continue`/`--resume` | Three-arm resume evals, including the phase-1 exit run; decision record |
+| 5.6 | Destructive-command guard | Permission `deny` rules, sandbox, auto mode | Three-arm evals on destructive commands and secret reads; decision record |
+| 5.7 | Runtime notices (exploration budget, context backstop, commit slice, conflict markers) and the model guard | Auto-compact, context warnings, agent `model:` frontmatter | Per-notice ablation; decision record |
+| 5.8 | Skills `test-first`, `verify-method`, `work-unit-commits`, Controlled Engineering | Default behaviour, `/simplify` | Three-arm ablation; decision record |
+| 5.9 | Skills `issue-creation`, `comment-writer` | None (measured without Vernier in [M4.3](./decisions/m4-skills.md)) | The cds-skills arm added; decision record updated |
+| 5.10 | Hardening of what survives | — | Failure-mode tests for every hook: git missing, timeouts, large repositories, worktrees, degraded mode, `claude -p`; no guard fails open on an error |
+| 5.11 | Release 0.1.0 (ODD) | — | Descriptions match what ships, install guide verified from GitHub in an isolated config, changelog, `v0.1.0` tag and GitHub release (each public step confirmed by the user) |
+
+**Exit:** each piece is kept, replaced by a native feature, or removed, with a record; the full eval suite and the hardening tests pass; 0.1.0 is published.
+
+### M6 — RDD (product phase 2)
 
 The design follows gentle-shell's newer RDD semantics (contract `review-integration/v2`, `reference/gentle-shell/contracts/review-provider-contract-mirror/v1.7.0/bundle/orchestration/pi.md`) rather than gentle-ai's older tiers, and simplifies the authority store. A threat-model document comes first, because RDD guards delivery (high-risk items 2 and 3).
 
 | # | Task | Acceptance |
 |---|---|---|
-| 5.1 | Design and threat model: candidate freeze (commit SHA or tree hash), receipt format, where receipts live (`<git-common-dir>/vernier/reviews/`), what the agent may and may not do, what is dropped from upstream | Reviewed decision record |
-| 5.2 | `review_assess` built on `risk_assess`; `review_status`, `review_start` (freeze), `review_capture` (lens results), `review_acknowledge` (one-time token) as mod tools, plus `review_run`, which drives the whole lifecycle in one call | State-machine unit tests, including a stale candidate, a reopen and an abandon |
-| 5.3 | Lens agents `review-risk`, `review-resilience`, `review-readability`, `review-reliability` and `review-refuter` (no tools; immutable context only) | Evals on seeded fixtures per lens |
-| 5.4 | Cadence and depth: passive and low risk are silent; medium waits for the 400-line slice; high is reviewed at once. The agent picks the relevant lenses and records a reason. Consent is granted once per session and clone (in `$.store`). At most one correction, bounded by `min(200, ceil(lines / 2))`, checked by a read-only validator | End-to-end eval for each cadence |
-| 5.5 | Reminders instead of a hard gate: a baseline at session start; one reminder per target per session when the agent stops with a review due; a non-blocking notice on `git push` and `gh pr` | Eval: each reminder fires once and never loops |
-| 5.6 | `/vernier:review` command (`enable`, `disable`, `status`) | The setting persists in `$.store` |
+| 6.1 | Design and threat model: candidate freeze (commit SHA or tree hash), receipt format, where receipts live (`<git-common-dir>/vernier/reviews/`), what the agent may and may not do, what is dropped from upstream | Reviewed decision record |
+| 6.2 | `review_assess` built on `risk_assess`; `review_status`, `review_start` (freeze), `review_capture` (lens results), `review_acknowledge` (one-time token) as mod tools, plus `review_run`, which drives the whole lifecycle in one call | State-machine unit tests, including a stale candidate, a reopen and an abandon |
+| 6.3 | Lens agents `review-risk`, `review-resilience`, `review-readability`, `review-reliability` and `review-refuter` (no tools; immutable context only) | Evals on seeded fixtures per lens |
+| 6.4 | Cadence and depth: passive and low risk are silent; medium waits for the 400-line slice; high is reviewed at once. The agent picks the relevant lenses and records a reason. Consent is granted once per session and clone (in `$.store`). At most one correction, bounded by `min(200, ceil(lines / 2))`, checked by a read-only validator | End-to-end eval for each cadence |
+| 6.5 | Reminders instead of a hard gate: a baseline at session start; one reminder per target per session when the agent stops with a review due; a non-blocking notice on `git push` and `gh pr` | Eval: each reminder fires once and never loops |
+| 6.6 | `/vernier:review` command (`enable`, `disable`, `status`) | The setting persists in `$.store` |
 
 **Exit (product phase 2):** every committed work unit gets a receipt or an explicit skip, and commit, push and PR remain the user's.
 
-### M6 — Polish and release
+### M7 — Polish and release (1.0)
 
 - Output styles (neutral by default, optional persona) and an optional theme.
 - User configuration through `userConfig`: profiles that change each role's default model within its allowed set (effort stays `medium`; see [agent models](./decisions/agent-models.md)), orchestrator mode (`organic` or `full-delegation`), delivery strategy, review default.
-- Marketplace entry, versioning, changelog, install guide.
+- Versioning and changelog for 1.0 (the marketplace entry and install guide ship with 0.1.0 in M5).
 - Upstream-drift check: a documented procedure that pulls both upstreams (`reference/gentle-ai`, `reference/gentle-shell`) and diffs the ODD, RDD and skills sources against the snapshots in [gentle-ai](./upstream/gentle-ai.md) and [gentle-shell](./upstream/gentle-shell.md).
 
 ## Risks
@@ -172,5 +194,5 @@ The design follows gentle-shell's newer RDD semantics (contract `review-integrat
 | Handler time and size limits (10 s of the hook's own CPU time, 4 MiB per file) | Shards under 3 MiB, chunked indexing, `next.budget.remainingMs` checks ([M0.3](./decisions/m0-runtime-limits.md)) |
 | User-tier mods cannot change the system prompt (`cc-plugin-sec-default`) | The core goes through `SessionStart`, agents carry their own rules ([M0.4](./decisions/m0-instruction-delivery.md)) |
 | Prompt behaviour regressions | An eval suite per behaviour, run before each release |
-| RDD complexity and security | Threat model first (M5.1); scope deliberately smaller than upstream |
-| Upstream keeps moving | Snapshot hash in the analysis page plus a drift check (M6) |
+| RDD complexity and security | Threat model first (M6.1); scope deliberately smaller than upstream |
+| Upstream keeps moving | Snapshot hash in the analysis page plus a drift check (M7) |

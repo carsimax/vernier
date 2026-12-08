@@ -1,19 +1,18 @@
 # Vernier
 
-Vernier is a Claude Code plugin that adds a disciplined engineering workflow on top of Claude Code: Organic Driven Development (ODD) first, then Receipt-Driven Development (RDD), with native memory. It has zero third-party dependencies: everything runs on Claude Code's own primitives, its mods runtime and `git`.
+Vernier is a Claude Code plugin that adds a disciplined engineering workflow on top of Claude Code: Organic Driven Development (ODD) first, then Receipt-Driven Development (RDD). For memory across sessions it relies on Claude Code's own auto memory. It has zero third-party dependencies: everything runs on Claude Code's own primitives, its mods runtime and `git`.
 
-**Status: product phase 1 complete (ODD core, native memory, ODD integration); next is RDD.** What this build includes:
+**Status: product phase 1 complete (ODD core and ODD integration); refinement against Claude Code's native features in progress.** What this build includes:
 
-- **The ODD protocol at session start:** steps, task size, high-risk items, the Risk line, delegation rules and when to use memory.
+- **The ODD protocol at session start:** steps, task size, high-risk items, the Risk line, and delegation rules.
 - **Three agents:** `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces, test-first) and `odd-verifier` (independent checks for high-risk changes).
-- **Seven skills:** `odd-tracking` (the feature document under `odd/tasks/`), `test-first`, `verify-method`, `work-unit-commits`, `memory-protocol` (what to save, note and session-summary formats, recovery after a compaction), `issue-creation` (an issue drafted from the repository's own form, with the reporter's declarations left to them) and `comment-writer` (review and thread comments in the thread's language, short, with the main point first).
+- **Six skills:** `odd-tracking` (the feature document under `odd/tasks/`), `test-first`, `verify-method`, `work-unit-commits`, `issue-creation` (an issue drafted from the repository's own form, with the reporter's declarations left to them) and `comment-writer` (review and thread comments in the thread's language, short, with the main point first).
 - **Commands:** `/vernier:status` lists the feature documents and their tasks; `/vernier:resume [feature]` picks tracked work back up where it stopped.
 - **Tools:**
   - `mcp__vernier__risk_assess` classifies the current change as passive, medium or high risk;
   - `mcp__vernier__odd_phase` shows the ODD phase under the prompt;
   - `mcp__vernier__odd_status` reports the feature documents in `odd/tasks/`;
   - `mcp__vernier__about` reports the installed version;
-  - memory that persists across sessions, per project (keyed by the git remote) plus personal notes: `mem_save`, `mem_search`, `mem_context`, `mem_get`, `mem_update`, `mem_delete`, `mem_session_summary`, `mem_timeline`, `mem_stats` and `mem_current_project`, all under `mcp__vernier__`. Notes are stored under Claude Code's plugin data folder. They reach the repository only when you ask: `mem_export` writes the project's notes to `.vernier/memory/` (one JSON file per note, to review and commit), and `mem_import` reads a teammate's back.
 - **Runtime checks:**
   - agents stay on their allowed models;
   - writer and verifier launches must meet their admission rules;

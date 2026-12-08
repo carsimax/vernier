@@ -8,7 +8,7 @@
     {
       "name": "vernier",
       "source": "./plugins/vernier",
-      "description": "ODD and RDD engineering workflow for Claude Code, with native memory and a native code index. Zero third-party dependencies."
+      "description": "ODD engineering workflow for Claude Code: tracked work, risk checks, guarded delegation. Zero third-party dependencies."
     }
   ]
 }

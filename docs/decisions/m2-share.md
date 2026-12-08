@@ -1,5 +1,7 @@
 # Decision: sharing memory through the repository (M2.5)
 
+> **Superseded 2026-12-08 ([M5.1](./m5-memory.md)).** Claude Code's native auto memory beat Vernier's memory in a four-arm comparison, so the `mem_*` tools, the store, the `memory-protocol` skill and the core's Memory section were removed. This record is kept as history.
+
 Status: accepted (2026-12-08). Checked live on Claude Code 2.1.339.
 
 ## Question

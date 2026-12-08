@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: memory-no-save-question
-context:
-  scaffold_script: fixture.sh

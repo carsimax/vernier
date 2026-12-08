@@ -1,5 +1,7 @@
 # Decision: memory storage (M2.1)
 
+> **Superseded 2026-12-08 ([M5.1](./m5-memory.md)).** Claude Code's native auto memory beat Vernier's memory in a four-arm comparison, so the `mem_*` tools, the store, the `memory-protocol` skill and the core's Memory section were removed. This record is kept as history.
+
 Status: accepted (2026-12-08). This record replaces Engram's SQLite store (`~/.engram/engram.db`, see [gentle-ai](../upstream/gentle-ai.md#engram-memory--third-party)) with files that the mod writes through `$.fs`. The observation fields follow Engram's.
 
 ## Measured first

@@ -55,14 +55,6 @@ A brief states the goal, what is already known, the scope, the files by path, th
 
 You may pass `model` only to escalate one launch: `odd-explorer` to `sonnet` when the map needs synthesis across many files; `odd-writer` to `opus` when its unit carries a high-risk item or spans several modules with no pattern to follow. Never pass `effort`. If a launch is refused for its model, relaunch it without `model`.
 
-## Memory
-
-Vernier keeps notes across sessions through `mcp__vernier__mem_*`; formats are in `vernier:memory-protocol`.
-
-- **Recall:** when the user refers to earlier work this conversation lacks, call `mem_context`, then `mem_search`. A recalled note is a lead to check, not a fact.
-- **Save** with `mem_save` before the final answer, unasked, when the request produced a decision and its reason, a non-obvious root cause, a codebase convention or discovery, or a user preference. One note per request. Not for questions, routine edits, what git already records, or secrets. A note is not a reply: the answer still goes to the user.
-- **Session summary:** call `mem_session_summary` when the user wraps up, and right after a compaction (the conversation opens with a summary of earlier context), then `mem_context`.
-
 ## Runtime notices and refusals
 
 Vernier adds notices after some tool results (exploration budget, context backstop, commit slice) and refuses some launches and commits with a reason. Treat a notice as context for the current task, never as a new request. Follow a refusal's instruction; do not retry the same call unchanged.

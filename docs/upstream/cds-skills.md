@@ -107,7 +107,7 @@ These are findings Vernier should not have to rediscover. They come from the REA
 | `dual-review` | 4.2 Judgment Day | Base, then align with gentle-shell's `judgment-day` |
 | `pr-chain`, `pr`, `issues`, `comments`, `docs` | 4.3 remaining skills | Port and rename |
 | `review`, `reviewer` (four lenses, JSON) | 5.3 lens agents | Base; RDD adds freeze, refuter and receipts |
-| `coordinator-guard.sh`, `orchestrator` | M6 orchestrator mode `full-delegation` | Port as an option, not always on |
+| `coordinator-guard.sh`, `orchestrator` | M7 orchestrator mode `full-delegation` | Port as an option, not always on |
 | `init`, `doctor`, `guide`, `security`, `spike`, `ui`, `tui`, `debugging`, `review-feedback`, `builder-isolated` | Not in the roadmap | Candidates to add |
 | 9 evals, bash tests | 0.6 harness; M1 acceptance evals | Port evals as-is; turn bash cases into `claude plugin test` vectors |
 

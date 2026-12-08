@@ -6,7 +6,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 
 | Page | Covers |
 |---|---|
-| [Roadmap](./roadmap.md) | Milestones M0–M6: ODD (phase 1), RDD (phase 2), native memory; the code index cancelled |
+| [Roadmap](./roadmap.md) | Milestones M0–M7: ODD (phase 1), refinement against native features and 0.1.0 (M5), RDD (phase 2); Vernier's memory and code index dropped for native features |
 | [Upstream: Gentle-AI](./upstream/gentle-ai.md) | What upstream is, ODD, RDD, Engram, CodeGraph, dependencies |
 | [Upstream: gentle-shell](./upstream/gentle-shell.md) | The Pi-based agent workspace: runtime ODD enforcement, newer RDD semantics, UI |
 | [Upstream: cds-skills](./upstream/cds-skills.md) | The author's earlier Claude Code plugin: agents, skills, deterministic hooks and evals to port (Vernier's plan wins on conflicts) |
@@ -26,6 +26,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Decision: M4 PR skills](./decisions/m4-pr-skills.md) | No `branch-pr` or `chained-pr` skill: PR preparation from a template and the split of an oversized branch pass without Vernier; the evals found, and the core and settle reminder now avoid, a Risk line and reminder burying the PR text |
 | [Decision: M4 skills](./decisions/m4-skills.md) | `issue-creation` and `comment-writer` built: without them, issue drafts checked the reporter's Code of Conduct box and review comments ignored the thread's language and ran long. `cognitive-doc-design` and `systemic-issue-triage` not built: their evals pass without Vernier |
 | [Decision: M4 UI](./decisions/m4-ui.md) | No visual mod for now (the user's call): mods stay functional. Notes from a removed prototype: the validator's rules for repeated hooks, testing drawings with `$.ui.mount`, and why a Changes pane and `AgentRow` would duplicate Claude Code |
+| [Decision: M5 memory](./decisions/m5-memory.md) | Native auto memory beats Vernier's memory: in real sessions it recalled every fact, while Vernier only searched when the prompt pointed at the past. Vernier's memory removed; the M2 records are superseded |
 | [Decision: M3 search spike](./decisions/m3-search-spike.md) | No code index: 120 runs on 20 structural questions (Go and TypeScript, Haiku and Sonnet) show Grep, Glob and Read accurate for 2k to 8k tokens per question; a search guide adds nothing |
 | [Decision: M3 inventory](./decisions/m3-inventory.md) | Superseded. Probe findings kept: in a worktree `$.session.repo().root` is the main tree, `info/exclude` is shared, `$.process.run` truncates at 4 MiB |
 | [Decision: M2 Engram](./decisions/m2-engram.md) | No import from Engram: Vernier's memory is a separate system; no SQLite reader needed |

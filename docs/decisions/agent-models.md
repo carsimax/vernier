@@ -251,7 +251,7 @@ What to check by hand when testing: `/tasks` shows each running subagent's model
 - **Unverified:** whether `${user_config.KEY}` is substituted in agent frontmatter. The docs list only the Markdown body, so this decision assumes it is not.
 - **Unverified:** whether a plugin `PreToolUse` hook's `updatedInput` can rewrite the Agent tool's `model`.
 - **Unverified (status quirk):** Haiku 4.5's retirement "not sooner than" date has passed while it is listed Active. It is the `haiku` target on every third-party provider.
-- **Open, needs evals:** whether `haiku` holds up for `odd-explorer` at `medium` on large repositories, and whether `sonnet` lenses at `medium` miss findings that `opus` would catch. Roadmap M1.2 and M5.3 evals should compare both arms.
+- **Open, needs evals:** whether `haiku` holds up for `odd-explorer` at `medium` on large repositories, and whether `sonnet` lenses at `medium` miss findings that `opus` would catch. Roadmap M1.2 and M6.3 (the review lenses; M5.3 before the 2026-12-08 renumbering) evals should compare both arms.
 
 ## Sources
 
