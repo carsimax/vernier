@@ -86,6 +86,8 @@ Authority lives under `<git-common-dir>/gentle-ai/review-transactions`. The engi
 
 `rdd-defect-workflow` is only for fixing RDD's own defects.
 
+> gentle-shell runs this same engine with newer semantics: high-risk-only reviews, lenses picked by the agent, reminders instead of a Stop block. See [gentle-shell](./gentle-shell.md#rdd-differences).
+
 ## Engram (memory) — third-party
 
 External Go binary (`github.com/Gentleman-Programming/engram`), stdio MCP server (`engram mcp --tools=agent`), storing data in SQLite with FTS5 at `~/.engram/engram.db`.

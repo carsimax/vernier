@@ -1,6 +1,6 @@
 # Implementation roadmap
 
-Goal: re-implement [Gentle-AI](./upstream/gentle-ai.md) as a single Claude Code plugin with **zero third-party dependencies**. Product phase 1 delivers ODD (Organic Driven Development); product phase 2 delivers RDD (Receipt-Driven Development). Engram and CodeGraph are replaced by native components.
+Goal: re-implement [Gentle-AI](./upstream/gentle-ai.md), together with the workflow enforcement of its companion [gentle-shell](./upstream/gentle-shell.md), as a single Claude Code plugin with **zero third-party dependencies**. Product phase 1 delivers ODD (Organic Driven Development); product phase 2 delivers RDD (Receipt-Driven Development). Engram and CodeGraph are replaced by native components.
 
 The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<command>`. A vernier scale gives a precise reading on top of a coarse one, as ODD adds method on top of an agent that already works.
 
@@ -23,7 +23,10 @@ The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<c
 
 | Upstream piece | Native replacement | Milestone |
 |---|---|---|
-| ODD routing text injected into `~/.claude/CLAUDE.md` | Mod `prompt.section` (fallback: `SessionStart` hook `additionalContext`) plus on-demand skills | M1 |
+| ODD routing text injected into `~/.claude/CLAUDE.md` | A short always-on core through mod `prompt.section` (fallback: `SessionStart` hook `additionalContext`) plus lazy cards as skills, after gentle-shell's `assets/orchestrator*.md` | M0, M1 |
+| gentle-shell runtime enforcement (writer and verifier admission, budget notices, commit slice, conflict markers) | Mod `agent.spawn`, `tool.call` and `tool.check` hooks | M1 |
+| gentle-shell Changes, Todo and Agents cards | Mod panes and an `AbovePrompt` band | M4 |
+| gentle-shell profiles and orchestrator mode | `userConfig` | M6 |
 | Worker classes `odd-explorer`, `odd-worker`, `odd-verify` | Plugin agents `agents/odd-{explorer,writer,verifier}.md` | M1 |
 | Feature document `odd/tasks/<feature>.md` | Same format, maintained by the `odd-tracking` skill | M1 |
 | `gentle-ai review assess` risk classifier (`risk.go`) | Mod tool `risk_assess`: git diff through `$.process.run`, path and content token rules re-implemented in JS | M1 |
@@ -52,7 +55,8 @@ Build the plugin skeleton and settle every runtime question before writing featu
 | 0.1 | Plugin skeleton: `.claude-plugin/plugin.json` (with `engines` set to the minimum version), local `marketplace.json`, `hooks/hooks.json` with one mod module, README with credit to upstream | `claude plugin validate` passes; the plugin loads with `--plugin-dir` |
 | 0.2 | Spike: a `$.tool.register` tool called from the main thread **and from a subagent** | Both calls work; the actual tool name prefix is recorded (docs flag it as unverified) |
 | 0.3 | Spike: tool handler time budget (does the 10 s per-event limit apply to registered tools?) and `$.fs` 4 MiB file limit | Measured limits written to `docs/decisions/` |
-| 0.4 | Spike: instruction delivery. Compare `prompt.section` with `SessionStart` context on three points: survives `/compact`, reaches subagents, costs tokens | Decision record; the chosen channel is used by M1 |
+| 0.4 | Spike: instruction delivery. Compare `prompt.section` with `SessionStart` context on three points: survives `/compact`, reaches subagents, costs tokens. Layout: a short always-on core that points to lazy cards (skills), as in gentle-shell | Decision record; the chosen channel is used by M1 |
+| 0.4b | Single source for the ODD text with a digest lock: a test fails when the injected text drifts from the locked digest (gentle-shell `extensions/gentle-ai.ts:1682-1724`) | The test fails on a one-byte change |
 | 0.5 | Spike: where mods do not run (`-p`, WSL, SSH desktop sessions). Define degraded behaviour | Documented fallback (hooks-only instructions, no tools) |
 | 0.6 | Test harness: `claude plugin test` for the mod, a `claude plugin eval` suite skeleton | Both commands run in a script; one passing test each |
 
@@ -71,6 +75,11 @@ ODD is prompt text plus one deterministic tool, so it ships first and works befo
 | 1.5 | Skill `work-unit-commits` (~400-line units, high-risk units committed alone, Conventional Commits) | Eval on a fixture repo |
 | 1.6 | Mod tool `risk_assess`: diff against a base ref, port of the path and content token rules (high, medium, passive), `escalate_item` that can only raise risk | Unit tests for each rule against fixture diffs; output matches upstream on 10 sample diffs |
 | 1.7 | Commands `/vernier:status` (open feature documents and their task state) and `/vernier:resume` | Manual check plus a test |
+| 1.8 | Writer and verifier admission in mod `agent.spawn`/`tool.call` hooks: a writer needs `Spec: odd/tasks/<f>.md … T<n>`, the context backstop, or pairwise-disjoint `## Allowed edit surfaces`; a verifier needs `Risk: item N`. Port gentle-shell `lib/writer-surfaces.ts` and `lib/verifier-admission.ts` as pure JS | Unit tests for the grammar and the surface-overlap check; an eval where an inadmissible launch is rejected with its reason |
+| 1.9 | Deterministic notices: exploration budget (3 lookups or 40 KB), context backstop (`min(150k, 0.15 × window)`), commit slice (authored lines against 400), conflict-marker refusal on `git commit`; a settle reminder when a declared risk had no verifier (one continuation, never a loop) | Unit tests per notice; each fires once per trigger |
+| 1.10 | Tool `odd_phase` (authorizing, exploring, researching, deciding, planning, implementing, checking, closing) shown with `$.ui.status` | The phase is visible while ODD runs |
+| 1.11 | Controlled Engineering: an optional section for `odd-writer` and `odd-verifier` against unrequested machinery; writers close with an `Additions:` line; toggled in `userConfig` | Eval: with it on, the writer adds no unrequested abstraction |
+| 1.12 | Opt-in `tool.check` guard that only denies: destructive bash commands and sensitive paths, ported from gentle-shell `lib/destructive-command-guard.ts` and `lib/sensitive-paths.ts` | Unit tests on the deny list; it never approves anything |
 
 **Exit:** a real feature delivered end to end on a sample repo under ODD, with a feature document, work-unit commits and Risk lines, and the eval suite green.
 
@@ -102,23 +111,23 @@ Parsers such as tree-sitter would be a dependency, so the index is lexical: per-
 | # | Task | Acceptance |
 |---|---|---|
 | 4.1 | Memory mirror of the feature document under `odd/<feature>/tasks` (the file wins on conflict), and resume through memory then file | Eval: a resume in a new session picks the next unfinished task |
-| 4.2 | Judgment Day: `jd-judge-a`, `jd-judge-b` (blind, read-only, with `mem_search` and `code_*`), `jd-fix-agent`, and the `judgment-day` skill (explicit trigger only, at most 2 rounds) | Eval on a seeded-bug fixture: both judges find it; the fix needs user approval |
+| 4.2 | Judgment Day: `jd-judge-a`, `jd-judge-b` (blind, read-only, with `mem_search` and `code_*`), `jd-fix-agent`, and the `judgment-day` skill (explicit trigger only, at most 2 rounds). Use gentle-shell's newer `judgment-day` text as the reference (sweep budget, frozen-ID re-judgment, severity vocabulary) | Eval on a seeded-bug fixture: both judges find it; the fix needs user approval |
 | 4.3 | Remaining skills, rewritten: `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `systemic-issue-triage` | One eval each |
-| 4.4 | Status band (mod UI) showing the active feature, the current task and the last Risk line | Visible in the terminal; nothing breaks in `-p` |
+| 4.4 | Mod UI: an `AbovePrompt` band (feature, current task, last Risk line); a Changes pane (git status and diffs for the repo and its worktrees); an ODD tasks pane rendering `odd/tasks/*.md`, amber when the plan goes stale; an `AgentRow` decoration | Visible in the terminal; nothing breaks in `-p` |
 
 **Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; the explorer uses the index; Judgment Day works; all tests and evals pass.
 
 ### M5 — RDD (product phase 2)
 
-The design starts from upstream's lifecycle and simplifies its authority store. A threat-model document comes first, because RDD guards delivery (high-risk items 2 and 3).
+The design follows gentle-shell's newer RDD semantics (contract `review-integration/v2`, `reference/gentle-shell/contracts/review-provider-contract-mirror/v1.7.0/bundle/orchestration/pi.md`) rather than gentle-ai's older tiers, and simplifies the authority store. A threat-model document comes first, because RDD guards delivery (high-risk items 2 and 3).
 
 | # | Task | Acceptance |
 |---|---|---|
 | 5.1 | Design and threat model: candidate freeze (commit SHA or tree hash), receipt format, where receipts live (`<git-common-dir>/vernier/reviews/`), what the agent may and may not do, what is dropped from upstream | Reviewed decision record |
-| 5.2 | `review_assess` built on `risk_assess`; `review_status`, `review_start` (freeze), `review_capture` (lens results), `review_acknowledge` (one-time token) as mod tools | State-machine unit tests, including a stale candidate, a reopen and an abandon |
+| 5.2 | `review_assess` built on `risk_assess`; `review_status`, `review_start` (freeze), `review_capture` (lens results), `review_acknowledge` (one-time token) as mod tools, plus `review_run`, which drives the whole lifecycle in one call | State-machine unit tests, including a stale candidate, a reopen and an abandon |
 | 5.3 | Lens agents `review-risk`, `review-resilience`, `review-readability`, `review-reliability` and `review-refuter` (no tools; immutable context only) | Evals on seeded fixtures per lens |
-| 5.4 | Depth by risk: passive gets a readback; medium gets 1 lens and asks consent; high gets 4 lenses and asks consent; at most one bounded correction plus a read-only validator | End-to-end eval for each tier |
-| 5.5 | Stop gate: baseline at session start; on `Stop`, block once per candidate when a review is due | Eval: the gate fires once and never loops |
+| 5.4 | Cadence and depth: passive and low risk are silent; medium waits for the 400-line slice; high is reviewed at once. The agent picks the relevant lenses and records a reason. Consent is granted once per session and clone (in `$.store`). At most one correction, bounded by `min(200, ceil(lines / 2))`, checked by a read-only validator | End-to-end eval for each cadence |
+| 5.5 | Reminders instead of a hard gate: a baseline at session start; one reminder per target per session when the agent stops with a review due; a non-blocking notice on `git push` and `gh pr` | Eval: each reminder fires once and never loops |
 | 5.6 | `/vernier:review` command (`enable`, `disable`, `status`) | The setting persists in `$.store` |
 
 **Exit (product phase 2):** every committed work unit gets a receipt or an explicit skip, and commit, push and PR remain the user's.
@@ -126,9 +135,9 @@ The design starts from upstream's lifecycle and simplifies its authority store. 
 ### M6 — Polish and release
 
 - Output styles (neutral by default, optional persona) and an optional theme.
-- User configuration through `userConfig`: model per role, delivery strategy, review default.
+- User configuration through `userConfig`: profiles with a model and effort per role, orchestrator mode (`organic` or `full-delegation`), delivery strategy, review default.
 - Marketplace entry, versioning, changelog, install guide.
-- Upstream-drift check: a documented procedure that runs `git -C reference/gentle-ai pull` and diffs the ODD, RDD and skills sources against the snapshot in [upstream analysis](./upstream/gentle-ai.md).
+- Upstream-drift check: a documented procedure that pulls both upstreams (`reference/gentle-ai`, `reference/gentle-shell`) and diffs the ODD, RDD and skills sources against the snapshots in [gentle-ai](./upstream/gentle-ai.md) and [gentle-shell](./upstream/gentle-shell.md).
 
 ## Risks
 
