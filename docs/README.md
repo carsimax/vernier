@@ -8,6 +8,7 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 |---|---|
 | [Roadmap](./roadmap.md) | Milestones M0–M6: ODD (phase 1), RDD (phase 2), native memory and code index |
 | [Upstream: Gentle-AI](./upstream/gentle-ai.md) | What upstream is, ODD, RDD, Engram, CodeGraph, dependencies |
+| [Upstream: gentle-shell](./upstream/gentle-shell.md) | The Pi-based agent workspace: runtime ODD enforcement, newer RDD semantics, UI |
 
 ## Plugins
 
