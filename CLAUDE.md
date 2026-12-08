@@ -11,6 +11,9 @@ This repository is Vernier (plugin id `vernier`), a Claude Code plugin under con
 
 Before designing or changing a plugin component, read the matching page. Each page cites its official sources. Claims marked **unverified** need checking before you rely on them. When Claude Code changes, update the page and its Sources section.
 
-## Upstream reference
+## Upstream references
 
-`reference/gentle-ai/` is a gitignored clone of https://github.com/Gentleman-Programming/gentle-ai, the upstream this plugin takes as its reference. Read it for ideas and patterns, but never edit it or commit it. To update it, run `git -C reference/gentle-ai pull`.
+`reference/` is gitignored and holds two upstream clones this plugin takes as reference. Read them for ideas and patterns, but never edit or commit them. To update one, run `git -C reference/<name> pull`.
+
+- `reference/gentle-ai/`: https://github.com/Gentleman-Programming/gentle-ai, the installer that configures existing agents (ODD, RDD, Engram, CodeGraph). Analysis: `docs/upstream/gentle-ai.md`.
+- `reference/gentle-shell/`: https://github.com/Gentleman-Programming/gentle-shell, a coding agent built on Pi that brings changes, tasks and the engineering workflow together. A complement to gentle-ai.
