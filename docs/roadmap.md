@@ -103,9 +103,11 @@ Evals `about-tool`, `question-read-only`, `ambiguous-intent`, `small-risk-line`,
 
 ### M2 — Native memory (Engram replacement)
 
+**Status: in progress.** Done: 2.1, the store and its crash and concurrency tests ([decision](./decisions/m2-storage.md)).
+
 | # | Task | Acceptance |
 |---|---|---|
-| 2.1 | Storage design: per-project JSONL shards under the plugin data directory (each under 4 MiB), project id from the git remote with the directory name as fallback, observations with Engram's fields (`title`, `type`, `scope`, `topic_key`, `content`, `session_id`, `status`) | Decision record; data survives restart; writes cannot corrupt data (append plus compaction) |
+| 2.1 | Storage design: per-project JSONL shards under the plugin data directory (each under 4 MiB), project id from the git remote with the directory name as fallback, observations with Engram's fields (`title`, `type`, `scope`, `topic_key`, `content`, `session_id`, `status`) | Decision record; data survives restart; writes cannot corrupt data (one file per write plus compaction; `$.fs` cannot append, [M2.1](./decisions/m2-storage.md)) |
 | 2.2 | Search: tokenizer (Spanish and English, accent folding) and a BM25 inverted index persisted beside the shards, rebuilt incrementally | Search over 10k observations returns in under 300 ms (measured in the M0.3 budget) |
 | 2.3 | Tools: `mem_current_project`, `mem_save` (upsert by `topic_key`), `mem_search`, `mem_context`, `mem_get`, `mem_update`, `mem_delete`, `mem_session_start`/`end`/`summary`, `mem_timeline`, `mem_stats` | Unit tests per tool; names and arguments documented |
 | 2.4 | Memory protocol section and skill: when to save, the session summary format, recovery after compaction (`PreCompact`/`SessionStart`) | Evals: a decision gets saved; after `/compact` the agent recalls context |
