@@ -1,0 +1,71 @@
+# Claude Code Knowledge Base
+
+Reference documentation for building this Claude Code plugin: everything a plugin can contain, and every Claude Code capability it can build on. Each page lists its official sources; claims that could not be confirmed against an official source are marked **unverified**.
+
+## Project
+
+| Page | Covers |
+|---|---|
+| [Roadmap](./roadmap.md) | Milestones M0–M6: ODD (phase 1), RDD (phase 2), native memory and code index |
+| [Upstream: Gentle-AI](./upstream/gentle-ai.md) | What upstream is, ODD, RDD, Engram, CodeGraph, dependencies |
+
+## Plugins
+
+| Page | Covers |
+|---|---|
+| [Overview](./plugins/README.md) | What a plugin is, how the pieces fit |
+| [Manifest](./plugins/manifest.md) | `.claude-plugin/plugin.json` full schema |
+| [Structure](./plugins/structure.md) | Directory layout, default paths, `${CLAUDE_PLUGIN_ROOT}` |
+| [Components](./plugins/components.md) | Commands, agents, skills, hooks, MCP/LSP servers, output styles, mods |
+| [Marketplaces](./plugins/marketplaces.md) | `marketplace.json`, sources, team distribution |
+| [Lifecycle](./plugins/lifecycle.md) | Install, enable, update, debug, test, publish |
+| [Mods](./plugins/mods.md) | Extensions to Claude Code's own UI and behaviour |
+| [Examples](./plugins/examples.md) | A complete sample plugin |
+
+## Prompting
+
+| Page | Covers |
+|---|---|
+| [Overview and checklist](./prompting/README.md) | The most important prompting rules on one page |
+| [Techniques](./prompting/techniques.md) | Anthropic's prompt-engineering guidance |
+| [Agentic prompting](./prompting/agentic-prompting.md) | Prompts for agents, skills, rules, hooks and tools; context engineering |
+| [Evaluation](./prompting/evaluation.md) | Testing prompts, evals, LLM-as-judge |
+
+## Models
+
+| Page | Covers |
+|---|---|
+| [Lineup](./models/README.md) | Current Claude models compared |
+| [Opus 5.5](./models/opus-5-5.md) · [Sonnet 5.5](./models/sonnet-5-5.md) · [Haiku 5.5](./models/haiku-5-5.md) · [Fable 5.2](./models/fable-5-2.md) | Per-model behaviour and prompting differences |
+| [Choosing a model](./models/choosing.md) | Model per task and agent role |
+
+## Claude Code capabilities
+
+### Extension points
+| Page | Covers |
+|---|---|
+| [Subagents](./claude-code/subagents.md) | Built-in and custom agents, frontmatter, invocation |
+| [Hooks](./claude-code/hooks.md) | Every event, input/output JSON, exit codes |
+| [Skills](./claude-code/skills.md) | `SKILL.md`, progressive disclosure, invocation |
+| [Slash commands](./claude-code/slash-commands.md) | Built-in and custom commands |
+| [MCP](./claude-code/mcp.md) | MCP servers, scopes, transports, auth |
+| [Output styles](./claude-code/output-styles.md) | Built-in and custom styles |
+| [Status line](./claude-code/statusline.md) | Status line script and its input |
+
+### Configuration
+| Page | Covers |
+|---|---|
+| [Memory and rules](./claude-code/memory-and-rules.md) | `CLAUDE.md` hierarchy, imports, `.claude/rules/` |
+| [Settings](./claude-code/settings.md) | `settings.json` files, keys, environment variables |
+| [Permissions](./claude-code/permissions.md) | Permission modes, rule syntax, sandboxing |
+| [Keybindings](./claude-code/keybindings.md) | Shortcuts, vim mode, terminal setup |
+
+### Usage and workflows
+| Page | Covers |
+|---|---|
+| [CLI reference](./claude-code/cli-reference.md) | `claude` commands and flags |
+| [Interactive features](./claude-code/interactive-features.md) | Plan mode, checkpoints, compaction, models, background tasks |
+| [Worktrees and parallelism](./claude-code/worktrees-and-parallelism.md) | Worktrees, background agents, orchestration |
+| [Scheduling](./claude-code/scheduling.md) | `/loop`, cron, scheduled cloud tasks |
+| [Headless and SDK](./claude-code/headless-and-sdk.md) | `-p` mode, Claude Agent SDK |
+| [Integrations](./claude-code/integrations.md) | IDEs, desktop, web, CI, cloud providers, monitoring |

@@ -1,0 +1,143 @@
+# Implementation roadmap
+
+Goal: re-implement [Gentle-AI](./upstream/gentle-ai.md) as a single Claude Code plugin with **zero third-party dependencies**. Product phase 1 delivers ODD (Organic Driven Development); product phase 2 delivers RDD (Receipt-Driven Development). Engram and CodeGraph are replaced by native components.
+
+The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<command>`. A vernier scale gives a precise reading on top of a coarse one, as ODD adds method on top of an agent that already works.
+
+## Principles
+
+1. **Zero third-party dependencies.** Allowed:
+   - Claude Code primitives: agents, skills, commands, hooks, output styles and mods ([components](./plugins/components.md));
+   - the mods runtime and its `$` API ([mods](./plugins/mods.md));
+   - `git`, which ODD already requires.
+
+   Not allowed: npm or pip packages, downloaded binaries, Python or Node as a runtime, network services, telemetry.
+2. **The mods runtime is the engine.** Mod code is JavaScript that runs inside Claude Code. It reaches files through `$.fs`, git through `$.process.run`, persistent state through `$.store`, and registers tools Claude can call with `$.tool.register`. That replaces the Go binary, the Engram MCP server and the CodeGraph npm package.
+3. **Installed only as a plugin.** Nothing is written into `~/.claude/CLAUDE.md` or `settings.json`. Instructions reach the model through mod `prompt.section` or `SessionStart` context ([components: memory and rules](./plugins/components.md#memory-and-rules)).
+4. **No permission bypass.** Unlike upstream, the plugin never sets `bypassPermissions`. It may document recommended allow rules ([permissions](./claude-code/permissions.md)).
+5. **Rewritten, not copied.** We re-express upstream behaviour in our own words and code. Upstream is MIT; credit it in the README.
+6. **Prompts follow the knowledge base.** Agents, skills and injected sections follow [prompting](./prompting/README.md), and each agent's model is chosen per [choosing a model](./models/choosing.md).
+7. **Every behaviour is tested.** Mod code is covered by `claude plugin test`, prompt behaviour by `claude plugin eval` ([lifecycle](./plugins/lifecycle.md)).
+
+## Gentle-AI → native mapping
+
+| Upstream piece | Native replacement | Milestone |
+|---|---|---|
+| ODD routing text injected into `~/.claude/CLAUDE.md` | Mod `prompt.section` (fallback: `SessionStart` hook `additionalContext`) plus on-demand skills | M1 |
+| Worker classes `odd-explorer`, `odd-worker`, `odd-verify` | Plugin agents `agents/odd-{explorer,writer,verifier}.md` | M1 |
+| Feature document `odd/tasks/<feature>.md` | Same format, maintained by the `odd-tracking` skill | M1 |
+| `gentle-ai review assess` risk classifier (`risk.go`) | Mod tool `risk_assess`: git diff through `$.process.run`, path and content token rules re-implemented in JS | M1 |
+| Engram MCP (SQLite + FTS5) | Mod tools `mem_*`, JSON/JSONL storage through `$.fs`, an in-JS inverted index (BM25) | M2 |
+| Engram protocol in CLAUDE.md | Injected memory section plus a `memory-protocol` skill | M2 |
+| CodeGraph (npm, `.codegraph/`) | Mod tools `code_*`: a lexical symbol, reference and import index under `.vernier/index/` | M3 |
+| Judgment Day (`jd-judge-a/b`, `jd-fix-agent`) | Plugin agents plus a `judgment-day` skill | M4 |
+| `work-unit-commits`, `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `skill-creator` | Plugin skills, rewritten | M1, M4 |
+| Skill registry refresh hook | Not needed: Claude Code discovers plugin skills itself | — |
+| RDD engine (`internal/reviewtransaction/*`, ~100 Go files) | Simplified mod engine: assess, freeze, lenses, refuter, one correction, receipt; JSON under `<git-common-dir>/vernier/reviews/` | M5 |
+| Review lens agents (4R + refuter) | Plugin agents `review-{risk,resilience,readability,reliability,refuter}.md` | M5 |
+| RDD Stop gate (`gentle-ai review stop-hook`) | Mod `session.start` baseline plus a `Stop` hook decision in `hooks/hooks.json` | M5 |
+| Persona output styles, themes | `output-styles/` and mod themes (optional) | M6 |
+| context7 MCP, `gga`, telemetry | Dropped: third-party or network services | — |
+
+## Milestones
+
+Product phase 1 = M0–M4. Product phase 2 = M5. M6 is polish and release.
+
+### M0 — Foundation and spikes
+
+Build the plugin skeleton and settle every runtime question before writing features.
+
+| # | Task | Acceptance |
+|---|---|---|
+| 0.1 | Plugin skeleton: `.claude-plugin/plugin.json` (with `engines` set to the minimum version), local `marketplace.json`, `hooks/hooks.json` with one mod module, README with credit to upstream | `claude plugin validate` passes; the plugin loads with `--plugin-dir` |
+| 0.2 | Spike: a `$.tool.register` tool called from the main thread **and from a subagent** | Both calls work; the actual tool name prefix is recorded (docs flag it as unverified) |
+| 0.3 | Spike: tool handler time budget (does the 10 s per-event limit apply to registered tools?) and `$.fs` 4 MiB file limit | Measured limits written to `docs/decisions/` |
+| 0.4 | Spike: instruction delivery. Compare `prompt.section` with `SessionStart` context on three points: survives `/compact`, reaches subagents, costs tokens | Decision record; the chosen channel is used by M1 |
+| 0.5 | Spike: where mods do not run (`-p`, WSL, SSH desktop sessions). Define degraded behaviour | Documented fallback (hooks-only instructions, no tools) |
+| 0.6 | Test harness: `claude plugin test` for the mod, a `claude plugin eval` suite skeleton | Both commands run in a script; one passing test each |
+
+**Exit:** a loaded plugin with one working tool, one injected instruction section, a recorded decision for each spike, and green tests.
+
+### M1 — ODD core (product phase 1, without memory or index)
+
+ODD is prompt text plus one deterministic tool, so it ships first and works before memory exists. The feature document file is the source of truth; the memory mirror comes in M4.
+
+| # | Task | Acceptance |
+|---|---|---|
+| 1.1 | ODD protocol section, rewritten: 7 steps, task size, high-risk list, Risk line, resume | Evals: read-only requests produce no writes; a clarifying question comes on ambiguous intent; every code change ends with a Risk line |
+| 1.2 | Agents `odd-explorer` (read-only, ~2k-token report with `path:line` evidence), `odd-writer` (needs `## Allowed edit surfaces`), `odd-verifier` (follows the verify method). Model and effort per [choosing](./models/choosing.md) | Evals: the explorer never edits; the writer stays inside its surfaces |
+| 1.3 | Skill `odd-tracking`: feature document format (`## Specs`, `## Tasks`, `## Log`), requirement changes, resume | Eval: a large task creates the document before the first source write |
+| 1.4 | Skills `verify-method` and `test-first` (RED → GREEN → refactor, differential check) | Eval: the writer reports a RED test before its fix |
+| 1.5 | Skill `work-unit-commits` (~400-line units, high-risk units committed alone, Conventional Commits) | Eval on a fixture repo |
+| 1.6 | Mod tool `risk_assess`: diff against a base ref, port of the path and content token rules (high, medium, passive), `escalate_item` that can only raise risk | Unit tests for each rule against fixture diffs; output matches upstream on 10 sample diffs |
+| 1.7 | Commands `/vernier:status` (open feature documents and their task state) and `/vernier:resume` | Manual check plus a test |
+
+**Exit:** a real feature delivered end to end on a sample repo under ODD, with a feature document, work-unit commits and Risk lines, and the eval suite green.
+
+### M2 — Native memory (Engram replacement)
+
+| # | Task | Acceptance |
+|---|---|---|
+| 2.1 | Storage design: per-project JSONL shards under the plugin data directory (each under 4 MiB), project id from the git remote with the directory name as fallback, observations with Engram's fields (`title`, `type`, `scope`, `topic_key`, `content`, `session_id`, `status`) | Decision record; data survives restart; writes cannot corrupt data (append plus compaction) |
+| 2.2 | Search: tokenizer (Spanish and English, accent folding) and a BM25 inverted index persisted beside the shards, rebuilt incrementally | Search over 10k observations returns in under 300 ms (measured in the M0.3 budget) |
+| 2.3 | Tools: `mem_current_project`, `mem_save` (upsert by `topic_key`), `mem_search`, `mem_context`, `mem_get`, `mem_update`, `mem_delete`, `mem_session_start`/`end`/`summary`, `mem_timeline`, `mem_stats` | Unit tests per tool; names and arguments documented |
+| 2.4 | Memory protocol section and skill: when to save, the session summary format, recovery after compaction (`PreCompact`/`SessionStart`) | Evals: a decision gets saved; after `/compact` the agent recalls context |
+| 2.5 | Optional export and import to `.vernier/memory/` in the repo for sharing through git | Round-trip test |
+| 2.6 | Optional one-time Engram import (reading Engram's SQLite would need a reader; decide whether to use the system `sqlite3`, write our own reader, or skip) | Decision record |
+
+### M3 — Native code index (CodeGraph replacement)
+
+Parsers such as tree-sitter would be a dependency, so the index is lexical: per-language rules for definitions, imports and references. It is less precise than a real parser, and its limits are documented.
+
+| # | Task | Acceptance |
+|---|---|---|
+| 3.1 | File inventory from `git ls-files`; index under `.vernier/index/`, added to `.git/info/exclude` | Works in worktrees (each has its own index) |
+| 3.2 | Extractors for TS/JS, Go and Python first, then Rust, Java, C#, PHP and Ruby: definitions, imports and exports, identifier references | Precision and recall measured against hand-labelled fixtures; at least 90 % of definitions for the first three languages |
+| 3.3 | Incremental sync driven by `git status` and file mtimes, done in chunks that fit the handler time budget | Re-index after a 1-file edit in under 1 s on `reference/gentle-ai` |
+| 3.4 | Tools: `code_explore` (question → ranked symbols and files with `path:line`), `code_query`, `code_node`, `code_callers`, `code_callees`, `code_impact`, `code_affected` (changed files → dependents) | Benchmark against Grep on 10 structural questions about `reference/gentle-ai`: fewer calls and tokens |
+| 3.5 | Guidance section: when to use the index before Grep; the explorer agent gets the `code_*` tools | Eval: the explorer answers structural questions with index calls |
+
+### M4 — ODD integration (completes product phase 1)
+
+| # | Task | Acceptance |
+|---|---|---|
+| 4.1 | Memory mirror of the feature document under `odd/<feature>/tasks` (the file wins on conflict), and resume through memory then file | Eval: a resume in a new session picks the next unfinished task |
+| 4.2 | Judgment Day: `jd-judge-a`, `jd-judge-b` (blind, read-only, with `mem_search` and `code_*`), `jd-fix-agent`, and the `judgment-day` skill (explicit trigger only, at most 2 rounds) | Eval on a seeded-bug fixture: both judges find it; the fix needs user approval |
+| 4.3 | Remaining skills, rewritten: `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `systemic-issue-triage` | One eval each |
+| 4.4 | Status band (mod UI) showing the active feature, the current task and the last Risk line | Visible in the terminal; nothing breaks in `-p` |
+
+**Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; the explorer uses the index; Judgment Day works; all tests and evals pass.
+
+### M5 — RDD (product phase 2)
+
+The design starts from upstream's lifecycle and simplifies its authority store. A threat-model document comes first, because RDD guards delivery (high-risk items 2 and 3).
+
+| # | Task | Acceptance |
+|---|---|---|
+| 5.1 | Design and threat model: candidate freeze (commit SHA or tree hash), receipt format, where receipts live (`<git-common-dir>/vernier/reviews/`), what the agent may and may not do, what is dropped from upstream | Reviewed decision record |
+| 5.2 | `review_assess` built on `risk_assess`; `review_status`, `review_start` (freeze), `review_capture` (lens results), `review_acknowledge` (one-time token) as mod tools | State-machine unit tests, including a stale candidate, a reopen and an abandon |
+| 5.3 | Lens agents `review-risk`, `review-resilience`, `review-readability`, `review-reliability` and `review-refuter` (no tools; immutable context only) | Evals on seeded fixtures per lens |
+| 5.4 | Depth by risk: passive gets a readback; medium gets 1 lens and asks consent; high gets 4 lenses and asks consent; at most one bounded correction plus a read-only validator | End-to-end eval for each tier |
+| 5.5 | Stop gate: baseline at session start; on `Stop`, block once per candidate when a review is due | Eval: the gate fires once and never loops |
+| 5.6 | `/vernier:review` command (`enable`, `disable`, `status`) | The setting persists in `$.store` |
+
+**Exit (product phase 2):** every committed work unit gets a receipt or an explicit skip, and commit, push and PR remain the user's.
+
+### M6 — Polish and release
+
+- Output styles (neutral by default, optional persona) and an optional theme.
+- User configuration through `userConfig`: model per role, delivery strategy, review default.
+- Marketplace entry, versioning, changelog, install guide.
+- Upstream-drift check: a documented procedure that runs `git -C reference/gentle-ai pull` and diffs the ODD, RDD and skills sources against the snapshot in [upstream analysis](./upstream/gentle-ai.md).
+
+## Risks
+
+| Risk | Mitigation |
+|---|---|
+| Mods are recent and gated by version; some APIs are unverified | M0 spikes settle them first; pin `engines`; isolate the `$` calls behind a thin adapter |
+| Mods do not run in WSL or SSH desktop sessions | M0.5 defines a degraded mode: instructions through hooks, no tools |
+| Handler time and size limits (10 s, 4 MiB) | Sharded storage, chunked indexing, measurements in M0.3 |
+| A lexical index is less precise than CodeGraph | Measured precision, documented limits, Grep fallback guidance |
+| Prompt behaviour regressions | An eval suite per behaviour, run before each release |
+| RDD complexity and security | Threat model first (M5.1); scope deliberately smaller than upstream |
+| Upstream keeps moving | Snapshot hash in the analysis page plus a drift check (M6) |

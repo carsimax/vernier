@@ -1,0 +1,4 @@
+# Upstream reference repos (read-only, not part of this project)
+/reference/
+
+.DS_Store
