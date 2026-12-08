@@ -1,7 +1,9 @@
 // Memory store (docs/decisions/m2-storage.md): one file per write under log/,
 // compacted into shards under a compare-and-set manifest. State is a
 // last-writer-wins fold, so reading an operation twice changes nothing.
+// Each shard gets a search index segment beside it (docs/decisions/m2-search.md).
 // `fs` is `$.fs` or a fake with the same read/write/rename/list/remove/stat.
+import { parseSegment, rank, segment, serializeSegment } from './search.js'
 
 export const FORMAT = 1
 export const SHARD_BYTES = 3 * 1024 * 1024
@@ -59,21 +61,27 @@ export function survivors(state, now) {
     .sort((a, b) => (newer(a, b) ? 1 : -1))
 }
 
-// Lines grouped into shard texts, each under `limit` bytes.
-export function packShards(ops, limit = SHARD_BYTES) {
+// Operations grouped into shards, each text under `limit` bytes: [{ text, ops }].
+export function groupShards(ops, limit = SHARD_BYTES) {
   const shards = []
   let lines = []
+  let group = []
   let size = 0
   for (const op of ops) {
     const line = JSON.stringify(op) + '\n'
     const n = utf8(line)
-    if (lines.length && size + n > limit) { shards.push(lines.join('')); lines = []; size = 0 }
+    if (lines.length && size + n > limit) { shards.push({ text: lines.join(''), ops: group }); lines = []; group = []; size = 0 }
     lines.push(line)
+    group.push(op)
     size += n
   }
-  if (lines.length) shards.push(lines.join(''))
+  if (lines.length) shards.push({ text: lines.join(''), ops: group })
   return shards
 }
+
+export const packShards = (ops, limit = SHARD_BYTES) => groupShards(ops, limit).map((g) => g.text)
+
+const indexName = (shard) => shard.replace(/\.jsonl$/, '.json')
 
 export function parseLines(text) {
   const ops = []
@@ -85,8 +93,8 @@ export function parseLines(text) {
 }
 
 export class MemoryStore {
-  constructor({ fs, dir, now, random, key, shardBytes = SHARD_BYTES, logLimit = LOG_LIMIT }) {
-    Object.assign(this, { fs, dir, now, random, key, shardBytes, logLimit })
+  constructor({ fs, dir, now, random, key, shardBytes = SHARD_BYTES, indexBytes = SHARD_BYTES, logLimit = LOG_LIMIT }) {
+    Object.assign(this, { fs, dir, now, random, key, shardBytes, indexBytes, logLimit })
   }
 
   async #list(sub) {
@@ -137,6 +145,33 @@ export class MemoryStore {
     return visible((await this.load()).state)
   }
 
+  // Observations matching a query, ranked by BM25: [{ entity, score }].
+  // Shard segments are read from index/; a segment that is missing or
+  // unreadable, and the log, are indexed in memory.
+  async search(query, { limit = 10, filter } = {}) {
+    const { state, manifest } = await this.load()
+    const hidden = supersededIds(state)
+    const resolve = (id, opId) => {
+      const op = state.get(id)
+      return op?.op === 'put' && op.opId === opId && !hidden.has(id) ? op.entity : undefined
+    }
+    const segments = []
+    const covered = new Set()
+    for (const name of manifest?.shards ?? []) {
+      let seg
+      try {
+        seg = parseSegment(await this.fs.read(`${this.dir}/index/${indexName(name)}`))
+      } catch {
+        continue
+      }
+      segments.push(seg)
+      for (const d of seg.docs) if (resolve(d.id, d.opId)) covered.add(d.id)
+    }
+    const rest = [...state.values()].filter((op) => op.op === 'put' && !covered.has(op.entity.id) && !hidden.has(op.entity.id))
+    segments.push(segment(rest))
+    return rank(segments, query, { resolve, limit, filter })
+  }
+
   async #append(op) {
     const name = `log/${op.opId}.json`
     await this.fs.write(`${this.dir}/${name}.tmp`, JSON.stringify(op))
@@ -162,31 +197,42 @@ export class MemoryStore {
     if (!force && logs.length <= this.logLimit) return { compacted: false, reason: 'log under limit' }
     const now = await this.now()
     const generation = (manifest?.generation ?? 0) + 1
-    const texts = packShards(survivors(state, now), this.shardBytes)
+    const groups = groupShards(survivors(state, now), this.shardBytes)
     const names = []
     const run = await this.#opId(now)
-    for (const [i, text] of texts.entries()) {
+    for (const [i, { text, ops }] of groups.entries()) {
       const name = `g${generation}-${run}-${i}.jsonl`
       await this.fs.write(`${this.dir}/shards/${name}.tmp`, text)
       await this.fs.rename(`${this.dir}/shards/${name}.tmp`, `${this.dir}/shards/${name}`)
       names.push(name)
+      // A segment over the size limit is not written; search indexes that shard in memory.
+      const index = serializeSegment(segment(ops))
+      if (utf8(index) <= this.indexBytes) {
+        await this.fs.write(`${this.dir}/index/${indexName(name)}.tmp`, index)
+        await this.fs.rename(`${this.dir}/index/${indexName(name)}.tmp`, `${this.dir}/index/${indexName(name)}`)
+      }
     }
     const next = { format: FORMAT, key: this.key, generation, shards: names, updatedAt: now }
     const landed = await this.fs.write(`${this.dir}/manifest.json`, JSON.stringify(next), { ifVersion: version })
     if (!landed?.isSet) {
-      for (const name of names) await this.fs.remove(`${this.dir}/shards/${name}`).catch(() => {})
+      for (const name of names) {
+        await this.fs.remove(`${this.dir}/shards/${name}`).catch(() => {})
+        await this.fs.remove(`${this.dir}/index/${indexName(name)}`).catch(() => {})
+      }
       return { compacted: false, reason: 'another session compacted first' }
     }
     for (const f of logs) await this.fs.remove(`${this.dir}/log/${f.name}`).catch(() => {})
     // Older generations are dead. A shard of this generation or a later one that
     // the manifest does not list may belong to a compaction still running: it
     // goes only once it is an hour old, as do stray .tmp files.
-    const keep = new Set(names)
-    for (const f of await this.#list('shards')) {
-      if (keep.has(f.name)) continue
-      const gen = Number(/^g(\d+)-/.exec(f.name)?.[1])
-      const old = now - (f.mtimeMs ?? now) > TMP_MAX_AGE_MS
-      if ((!f.name.endsWith('.tmp') && gen < generation) || old) await this.fs.remove(`${this.dir}/shards/${f.name}`).catch(() => {})
+    // Index segments follow the same rule as their shards.
+    for (const [sub, keep] of [['shards', new Set(names)], ['index', new Set(names.map(indexName))]]) {
+      for (const f of await this.#list(sub)) {
+        if (keep.has(f.name)) continue
+        const gen = Number(/^g(\d+)-/.exec(f.name)?.[1])
+        const old = now - (f.mtimeMs ?? now) > TMP_MAX_AGE_MS
+        if ((!f.name.endsWith('.tmp') && gen < generation) || old) await this.fs.remove(`${this.dir}/${sub}/${f.name}`).catch(() => {})
+      }
     }
     for (const f of await this.#list('log')) {
       if (f.name.endsWith('.tmp') && now - (f.mtimeMs ?? now) > TMP_MAX_AGE_MS) await this.fs.remove(`${this.dir}/log/${f.name}`).catch(() => {})

@@ -30,9 +30,11 @@ ${CLAUDE_PLUGIN_DATA}/memory/
     manifest.json             # { format, generation, shards, updatedAt }
     shards/g<gen>-<n>.jsonl   # compacted entities, one JSON object per line, each file under 3 MiB
     log/<at>-<rand>.json      # one write operation per file
-    index/                    # the search index (M2.2)
+    index/g<gen>-<n>.json     # one search index segment per shard (M2.2, m2-search.md)
   personal/                   # the same layout, for scope "personal" across projects
 ```
+
+**Revised 2026-12-07 (M2.2):** `index/` holds one search segment per shard. Compaction writes each segment beside its shard before the manifest, and removes and cleans segments by the same rules as shards ([m2-search.md](./m2-search.md)).
 
 Files ending in `.tmp` are always in progress. Readers ignore them, and compaction removes them once they are older than an hour.
 
