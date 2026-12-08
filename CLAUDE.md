@@ -1,6 +1,33 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Vernier
 
-This repository is Vernier (plugin id `vernier`), a Claude Code plugin under construction. Plan: `docs/roadmap.md`.
+This repository is Vernier (plugin id `vernier`; commands appear as `/vernier:<command>`), a Claude Code plugin under construction. It re-implements Gentle-AI's engineering workflow (ODD in product phase 1, RDD in phase 2) plus native memory and a native code index. Plan: `docs/roadmap.md` (milestones M0–M6).
+
+## Current state
+
+The repository holds documentation only; no plugin code exists yet. The next work is milestone M0 (plugin skeleton and runtime spikes). Once the skeleton lands, these are the checks the roadmap names (details in `docs/plugins/lifecycle.md`):
+
+```sh
+claude plugin validate --strict .   # manifest and layout
+claude --plugin-dir .               # load the plugin for a session
+claude plugin test                  # mod (JavaScript) tests
+claude plugin eval                  # prompt-behaviour eval suite
+```
+
+## Design constraints
+
+These come from `docs/roadmap.md` § Principles and bind every change:
+
+- **Zero third-party dependencies.** Only Claude Code primitives (agents, skills, commands, hooks, output styles, mods), the mods runtime and its `$` API, and `git`. No npm or pip packages, binaries, Python or Node runtimes, network services or telemetry.
+- **The mods runtime is the engine.** Logic is mod JavaScript: files through `$.fs`, git through `$.process.run`, state through `$.store`, tools through `$.tool.register`.
+- **Installed only as a plugin.** Never write to `~/.claude/CLAUDE.md` or `settings.json`; instructions reach the model through mod `prompt.section` or `SessionStart` context.
+- **Never set `bypassPermissions`.**
+- **Rewritten, not copied.** Re-express Gentle-AI and gentle-shell behaviour in our own words and code; credit upstream (MIT) in the README. cds-skills is exempt (same author), but its TUI skill's impeccable credit (`skills/tui/NOTICE.md`) must travel with it.
+- **Prompts follow `docs/prompting/`**, and each agent's model and effort follow `docs/decisions/agent-models.md` (subagent effort pinned to `medium` in frontmatter).
+- **Every behaviour is tested:** mod code by `claude plugin test`, prompt behaviour by `claude plugin eval`.
 
 ## Knowledge base
 
@@ -8,12 +35,23 @@ This repository is Vernier (plugin id `vernier`), a Claude Code plugin under con
 
 - `docs/plugins/`: plugin manifest, layout, components, marketplaces, lifecycle, mods and a full example.
 - `docs/claude-code/`: one page per Claude Code capability (subagents, hooks, skills, commands, MCP, settings, permissions, memory and rules, CLI, SDK, integrations, and more).
+- `docs/prompting/`: prompt-writing rules for agents, skills, hooks and injected sections, plus evaluation.
+- `docs/models/`: the Claude 5 lineup and how to choose a model per role.
+- `docs/decisions/`: decision records. Spike results and design choices go here (the roadmap requires a record per M0 spike).
+- `docs/upstream/`: analyses of the three upstream projects.
 
-Before designing or changing a plugin component, read the matching page. Each page cites its official sources. Claims marked **unverified** need checking before you rely on them. When Claude Code changes, update the page and its Sources section.
+Before designing or changing a plugin component, read the matching page. Each page cites its official sources. Claims marked **unverified** need checking before you rely on them. When Claude Code changes, update the page and its Sources section. When a decision changes, revise its record and say so in place (see the dated revision in `docs/decisions/agent-models.md`), and keep `docs/README.md`'s tables in step with new pages.
 
 ## Upstream references
 
-`reference/` is gitignored and holds two upstream clones this plugin takes as reference. Read them for ideas and patterns, but never edit or commit them. To update one, run `git -C reference/<name> pull`.
+`reference/` is gitignored and holds three upstream clones this plugin takes as reference. Read them for ideas and patterns, but never edit or commit them. To update one, run `git -C reference/<name> pull`.
 
 - `reference/gentle-ai/`: https://github.com/Gentleman-Programming/gentle-ai, the installer that configures existing agents (ODD, RDD, Engram, CodeGraph). Analysis: `docs/upstream/gentle-ai.md`.
-- `reference/gentle-shell/`: https://github.com/Gentleman-Programming/gentle-shell, a coding agent built on Pi that brings changes, tasks and the engineering workflow together. A complement to gentle-ai.
+- `reference/gentle-shell/`: https://github.com/Gentleman-Programming/gentle-shell, a coding agent built on Pi that brings changes, tasks and the engineering workflow together. A complement to gentle-ai. Analysis: `docs/upstream/gentle-shell.md`.
+- `reference/cds-skills/`: https://github.com/carsimax/cds-skills, the author's own earlier Claude Code plugin (`cds`, MIT). Its agents, skills, hook logic, tests and evals may be **ported and adapted** rather than rewritten. Where it conflicts with the roadmap or a decision record, **Vernier's plan wins**. Analysis, mapping and resolved conflicts: `docs/upstream/cds-skills.md`.
+
+The roadmap's "Gentle-AI → native mapping" table says which native piece replaces each upstream piece and in which milestone.
+
+## Conventions
+
+- Commit messages use Conventional Commits prefixes (`docs: …`, as in the history).
