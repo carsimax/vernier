@@ -103,7 +103,7 @@ Evals `about-tool`, `question-read-only`, `ambiguous-intent`, `small-risk-line`,
 
 ### M2 — Native memory (Engram replacement)
 
-**Status: in progress.** Done: 2.1, the store and its crash and concurrency tests ([decision](./decisions/m2-storage.md)); 2.2, search at about 60 ms over 10k observations ([decision](./decisions/m2-search.md)); 2.3, ten `mem_*` tools ([decision](./decisions/m2-tools.md)); 2.4, the memory protocol and its evals ([decision](./decisions/m2-protocol.md)); 2.5, `mem_export` and `mem_import` through `.vernier/memory/` ([decision](./decisions/m2-share.md)).
+**Status: done (2026-12-08).** Done: 2.1, the store and its crash and concurrency tests ([decision](./decisions/m2-storage.md)); 2.2, search at about 60 ms over 10k observations ([decision](./decisions/m2-search.md)); 2.3, ten `mem_*` tools ([decision](./decisions/m2-tools.md)); 2.4, the memory protocol and its evals ([decision](./decisions/m2-protocol.md)); 2.5, `mem_export` and `mem_import` through `.vernier/memory/` ([decision](./decisions/m2-share.md)); 2.6, no Engram import, since Vernier's memory is a separate system ([decision](./decisions/m2-engram.md)).
 
 | # | Task | Acceptance |
 |---|---|---|
@@ -112,7 +112,7 @@ Evals `about-tool`, `question-read-only`, `ambiguous-intent`, `small-risk-line`,
 | 2.3 | Tools: `mem_current_project`, `mem_save` (upsert by `topic_key`), `mem_search`, `mem_context`, `mem_get`, `mem_update`, `mem_delete`, `mem_session_summary`, `mem_timeline`, `mem_stats` (session start is recorded on the first write and there is no end tool, [M2.3](./decisions/m2-tools.md)) | Unit tests per tool; names and arguments documented |
 | 2.4 | Memory protocol section and skill: when to save, the session summary format, recovery after compaction (`SessionStart` re-injects the core; a `session.compact` hook proved unreliable, [M2.4](./decisions/m2-protocol.md)) | Evals: a decision gets saved; after `/compact` the agent recalls context |
 | 2.5 | Optional export and import to `.vernier/memory/` in the repo for sharing through git (one JSON file per project note, tools `mem_export` and `mem_import` run when the user asks, [M2.5](./decisions/m2-share.md)) | Round-trip test |
-| 2.6 | Optional one-time Engram import (reading Engram's SQLite would need a reader; decide whether to use the system `sqlite3`, write our own reader, or skip) | Decision record |
+| 2.6 | Optional one-time Engram import (reading Engram's SQLite would need a reader; decide whether to use the system `sqlite3`, write our own reader, or skip). Decided: skip; Vernier's memory is a separate system ([M2.6](./decisions/m2-engram.md)) | Decision record |
 
 ### M3 — Native code index (CodeGraph replacement)
 
