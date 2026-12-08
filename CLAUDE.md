@@ -8,22 +8,23 @@ This repository is Vernier (plugin id `vernier`; commands appear as `/vernier:<c
 
 ## Current state
 
-The repository holds documentation only; no plugin code exists yet. The next work is milestone M0 (plugin skeleton and runtime spikes). Once the skeleton lands, these are the checks the roadmap names (details in `docs/plugins/lifecycle.md`):
+Milestone M0 is done (`docs/decisions/m0-*.md`); the next work is M1 (ODD core). The repository root is a marketplace (`.claude-plugin/marketplace.json`), and the plugin lives in `plugins/vernier/`: manifest, `hooks/vernier.js` (the mod), `instructions/core.md` (the always-on core, injected by a `SessionStart` hook and locked by `tests/core.lock`), `tests/`, `evals/`.
 
 ```sh
-claude plugin validate --strict .   # manifest and layout
-claude --plugin-dir .               # load the plugin for a session
-claude plugin test                  # mod (JavaScript) tests
-claude plugin eval                  # prompt-behaviour eval suite
+scripts/check.sh                          # validate --strict, mod tests, core digest lock
+scripts/check.sh --eval                   # also the eval suite (real model calls)
+claude --plugin-dir plugins/vernier       # load the plugin for a session
 ```
+
+Editing `instructions/core.md` on purpose means updating its lock in the same commit: `git hash-object plugins/vernier/instructions/core.md > plugins/vernier/tests/core.lock`.
 
 ## Design constraints
 
 These come from `docs/roadmap.md` § Principles and bind every change:
 
 - **Zero third-party dependencies.** Only Claude Code primitives (agents, skills, commands, hooks, output styles, mods), the mods runtime and its `$` API, and `git`. No npm or pip packages, binaries, Python or Node runtimes, network services or telemetry.
-- **The mods runtime is the engine.** Logic is mod JavaScript: files through `$.fs`, git through `$.process.run`, state through `$.store`, tools through `$.tool.register`.
-- **Installed only as a plugin.** Never write to `~/.claude/CLAUDE.md` or `settings.json`; instructions reach the model through mod `prompt.section` or `SessionStart` context.
+- **The mods runtime is the engine.** Logic is mod JavaScript: files through `$.fs`, git through `$.process.run`, state through `$.store`, tools through `$.tool.register` with bodies at `tool.run`. Keep each hook under 10 s of its own CPU time and each file under 4 MiB (`docs/decisions/m0-runtime-limits.md`).
+- **Installed only as a plugin.** Never write to `~/.claude/CLAUDE.md` or `settings.json`; instructions reach the model through the plugin's `SessionStart` hook (user-tier mods cannot change the system prompt) and through each agent's own file.
 - **Never set `bypassPermissions`.**
 - **Rewritten, not copied.** Re-express Gentle-AI and gentle-shell behaviour in our own words and code; credit upstream (MIT) in the README. cds-skills is exempt (same author), but its TUI skill's impeccable credit (`skills/tui/NOTICE.md`) must travel with it.
 - **Prompts follow `docs/prompting/`**, and each agent's model and effort follow `docs/decisions/agent-models.md` (subagent effort pinned to `medium` in frontmatter).

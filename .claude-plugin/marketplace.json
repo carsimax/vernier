@@ -1,0 +1,14 @@
+{
+  "name": "vernier",
+  "description": "Vernier, a Claude Code plugin for a disciplined engineering workflow.",
+  "owner": {
+    "name": "carsimax"
+  },
+  "plugins": [
+    {
+      "name": "vernier",
+      "source": "./plugins/vernier",
+      "description": "ODD and RDD engineering workflow for Claude Code, with native memory and a native code index. Zero third-party dependencies."
+    }
+  ]
+}

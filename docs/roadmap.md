@@ -23,7 +23,7 @@ The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<c
 
 | Upstream piece | Native replacement | Milestone |
 |---|---|---|
-| ODD routing text injected into `~/.claude/CLAUDE.md` | A short always-on core through mod `prompt.section` (fallback: `SessionStart` hook `additionalContext`) plus lazy cards as skills, after gentle-shell's `assets/orchestrator*.md` | M0, M1 |
+| ODD routing text injected into `~/.claude/CLAUDE.md` | A short always-on core through the plugin's `SessionStart` command hook (user-tier mods cannot reach the system prompt: [M0.4](./decisions/m0-instruction-delivery.md)) plus lazy cards as skills, after gentle-shell's `assets/orchestrator*.md` | M0, M1 |
 | gentle-shell runtime enforcement (writer and verifier admission, budget notices, commit slice, conflict markers) | Mod `agent.spawn`, `tool.call` and `tool.check` hooks | M1 |
 | gentle-shell Changes, Todo and Agents cards | Mod panes and an `AbovePrompt` band | M4 |
 | gentle-shell profiles and orchestrator mode | `userConfig` | M6 |
@@ -49,6 +49,8 @@ Product phase 1 = M0–M4. Product phase 2 = M5. M6 is polish and release.
 ### M0 — Foundation and spikes
 
 Build the plugin skeleton and settle every runtime question before writing features.
+
+**Status: done (2026-12-07).** Decision records: [layout and checks](./decisions/m0-plugin-layout.md) (0.1, 0.6), [tool registration](./decisions/m0-tool-registration.md) (0.2), [runtime limits](./decisions/m0-runtime-limits.md) (0.3), [instruction delivery](./decisions/m0-instruction-delivery.md) (0.4, 0.4b), [degraded mode](./decisions/m0-degraded-mode.md) (0.5). The plugin lives in `plugins/vernier/`; the repository root is its marketplace. Corrections that affect later milestones: tool bodies run at `tool.run`; hooks get 10 s of their own CPU time per call (I/O through `$` is free); the core goes through `SessionStart`, not `prompt.section`.
 
 | # | Task | Acceptance |
 |---|---|---|
@@ -145,8 +147,9 @@ The design follows gentle-shell's newer RDD semantics (contract `review-integrat
 | Risk | Mitigation |
 |---|---|
 | Mods are recent and gated by version; some APIs are unverified | M0 spikes settle them first; pin `engines`; isolate the `$` calls behind a thin adapter |
-| Mods do not run in WSL or SSH desktop sessions | M0.5 defines a degraded mode: instructions through hooks, no tools |
-| Handler time and size limits (10 s, 4 MiB) | Sharded storage, chunked indexing, measurements in M0.3 |
+| Mods do not run in WSL or SSH desktop sessions | [M0.5](./decisions/m0-degraded-mode.md) degraded mode: instructions through the `SessionStart` hook, no tools or guards; each tool needs a stated fallback |
+| Handler time and size limits (10 s of the hook's own CPU time, 4 MiB per file) | Shards under 3 MiB, chunked indexing, `next.budget.remainingMs` checks ([M0.3](./decisions/m0-runtime-limits.md)) |
+| User-tier mods cannot change the system prompt (`cc-plugin-sec-default`) | The core goes through `SessionStart`, agents carry their own rules ([M0.4](./decisions/m0-instruction-delivery.md)) |
 | A lexical index is less precise than CodeGraph | Measured precision, documented limits, Grep fallback guidance |
 | Prompt behaviour regressions | An eval suite per behaviour, run before each release |
 | RDD complexity and security | Threat model first (M5.1); scope deliberately smaller than upstream |

@@ -1,0 +1,8 @@
+{
+  "name": "vernier",
+  "version": "0.0.1",
+  "description": "ODD and RDD engineering workflow for Claude Code, with native memory and a native code index. Zero third-party dependencies.",
+  "author": { "name": "carsimax" },
+  "license": "MIT",
+  "engines": { "claude-code": ">=2.1.339" }
+}

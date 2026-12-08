@@ -95,9 +95,12 @@ Events seen in the official docs (the full list is in the type declarations, htt
 | `plugin.register` | Mod registration |
 | `tool.call` | Claude is about to run a tool (incl. subagents and MCP tools) |
 | `tool.check` | Permission decision point, after `PreToolUse` settings hooks |
+| `tool.run` | An allowed call is about to run (after `tool.call`, `PreToolUse`, `tool.check`); the body of a registered tool (from the type declarations) |
 | `tool.offer`, `tool.describe` | Tool list and tool descriptions sent to the model |
 | `prompt.submit`, `prompt.edit` | A prompt is submitted / being edited |
-| `prompt.section` | A system prompt section |
+| `prompt.section` | An existing named system prompt section; rewrite or drop it only |
+| `prompt.compose` | The whole system prompt as `{ id, text, scope }` sections; a plugin adds its own here (from the type declarations) |
+| `prompt.context` | The context blocks of the first user message (`claudeMd`, `currentDate`, …) (from the type declarations) |
 | `command.run`, `command.register` | A slash command runs / is registered |
 | `turn.step`, `turn.complete` | Turn progress and end |
 | `agent.spawn` | A subagent or teammate is about to start (or resume) |
@@ -190,13 +193,14 @@ on('session.start', async ($, e, next) => {
   return next(e)
 })
 
-on('tool.call', { tool: 'mcp__my-mod__ticket' }, async ($, e) => {
+on('tool.run', { tool: 'mcp__my-mod__ticket' }, async ($, e) => {
   const response = await $.http.fetch('https://tickets.example.com/api/' + encodeURIComponent(e.id))
   return { result: response.ok ? response.text : 'Lookup failed with status ' + response.status }
 })
 ```
 
-- Claude sees the tool as `mcp__<plugin-name>__<name>`; handle it in a `tool.call` hook filtered to that full name.
+- Claude sees the tool as `mcp__<plugin-name>__<name>` (verified for a `--plugin-dir` plugin on 2.1.339; subagents can call it too, and their calls carry `agentId`: [M0.2](../decisions/m0-tool-registration.md)).
+- Write the tool's body as a **`tool.run`** hook filtered to that full name. `tool.run` fires after the permission check. The official example uses `tool.call`, which also works, but it answers before permissions are checked. When no hook answers, the engine itself suggests `tool.run` ([M0.3](../decisions/m0-runtime-limits.md)).
 - `isDeferred: false` loads the full tool upfront instead of deferring it behind tool search (v2.1.293+).
 
 **Example in the wild: easel.** The built-in `cc-plugin-easel` mod gives Claude a chart-drawing tool and auto-draws charts under time-series MCP results (requirements: claude.ai subscription, v2.1.321+ (Team/Enterprise v2.1.326+), macOS or Linux outside WSL; toggle **Auto charts** in `/config`). In a live session the tool appears as `mcp__easel__chart`, and its server description reads "Tools registered by the cc-plugin-easel plugin through $.tool.register". The prefix there is `easel`, not the plugin id `cc-plugin-easel`; how built-in mods derive the tool prefix is **unverified** (observed in a session, not documented).
@@ -400,7 +404,7 @@ Organization ordering of mods in the middleware chain:
 
 | Limit | Value |
 | :- | :- |
-| Hook execution time per event | 10 s (50 ms for `prompt.edit`) |
+| Hook execution time per event | 10 s, or 40 s in a build without JIT (50 ms for `prompt.edit`). Only the hook's own time counts: the clock stops during `next(e)` and `$` calls, `$.clock` waits excepted. Measured: [M0.3](../decisions/m0-runtime-limits.md) |
 | All `ui.key` hooks per key press | 50 ms |
 | `.catch` handler | 1 s |
 | `$.process.run` timeout | 30 s default, 10 min max; 4 MiB stdout/stderr each |
@@ -421,6 +425,9 @@ Organization ordering of mods in the middleware chain:
 - Register commands last in `session.start`, since a throw skips the rest of the hook.
 - Drawings don't appear in `claude -p` or the Agent SDK; fall back to text.
 - Tool names from `$.tool.register` use `mcp__<plugin>__<name>`, not the `mcp__plugin_<plugin>_<server>__<tool>` form used by plugin MCP servers.
+- `$.clock.now()` returns a `Promise<number>`: await it.
+- **User-tier mods cannot touch the system prompt.** The built-in `cc-plugin-sec-default` passes `prompt.compose`, `prompt.section` and `prompt.context` on past them (`bypassed by cc-plugin-sec-default (tier user)`). Measured on 2.1.339 on a managed account: [M0.4](../decisions/m0-instruction-delivery.md). `tool.call`, `tool.check`, `tool.run` and `agent.spawn` do run for them.
+- In `claude plugin test`, `$` is the engine and has no `$.fs`. A mod's `$.fs.read` is an `fs.read` event, which the test answers with `on('fs.read', () => ({ value: text }))`. Test files import only code files, not `.json` or `.md`.
 
 ## Sources
 

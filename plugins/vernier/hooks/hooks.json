@@ -1,0 +1,13 @@
+{
+  "description": "Vernier: the mod module registers Vernier's tools; the SessionStart hook delivers the always-on instruction core, and still runs where mods do not.",
+  "modules": ["./vernier.js"],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "cat", "args": ["${CLAUDE_PLUGIN_ROOT}/instructions/core.md"] }
+        ]
+      }
+    ]
+  }
+}

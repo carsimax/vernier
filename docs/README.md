@@ -11,6 +11,11 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Upstream: gentle-shell](./upstream/gentle-shell.md) | The Pi-based agent workspace: runtime ODD enforcement, newer RDD semantics, UI |
 | [Upstream: cds-skills](./upstream/cds-skills.md) | The author's earlier Claude Code plugin: agents, skills, deterministic hooks and evals to port (Vernier's plan wins on conflicts) |
 | [Decision: agent models](./decisions/agent-models.md) | Model per agent, who chooses it (static default plus mod-enforced escalation), default-effort policy |
+| [Decision: M0 layout and checks](./decisions/m0-plugin-layout.md) | Marketplace at the root, plugin in `plugins/vernier/`, minimum version, `scripts/check.sh`, test-kit limits |
+| [Decision: M0 tool registration](./decisions/m0-tool-registration.md) | `mcp__vernier__<name>`, subagent reach, `agentId`, gating hooks run for user-tier mods |
+| [Decision: M0 runtime limits](./decisions/m0-runtime-limits.md) | Hook time budget (10 s own CPU), `tool.run`, 4 MiB files, sizing rules for M2 and M3 |
+| [Decision: M0 instruction delivery](./decisions/m0-instruction-delivery.md) | `SessionStart` core, system-prompt events closed to user mods, compaction, subagents, digest lock |
+| [Decision: M0 degraded mode](./decisions/m0-degraded-mode.md) | Where mods do not run and what Vernier does there |
 
 ## Plugins
 
