@@ -4,13 +4,13 @@ Status: proposed (December 2026). Scope: every subagent Vernier ships, plus any 
 
 ## Question
 
-For each Vernier agent, which model should it run on, and can the main session (the orchestrator) pick the model itself when it launches the agent? A hard constraint applies: every model runs **only at its default effort level**. Vernier never sets or overrides `effort`.
+For each Vernier agent, which model should it run on, and can the main session (the orchestrator) pick the model itself when it launches the agent? A hard constraint applies: every model runs **only at its default effort level**, which the user fixed at **`medium`** on 2026-12-07 (Claude Code's default for Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2).
 
 ## Summary of the decision
 
 - **Hybrid.** Each agent file sets a static `model` alias in frontmatter. That alias is the default. The orchestrator may pass the Agent tool's `model` parameter only to escalate within a small allowed set per agent. Escalation is the only quality lever, because effort is fixed.
-- **A mod enforces it.** An `agent.spawn` hook checks the requested model against the allowed set and records the model that actually resolved. A `tool.call` hook on the Agent tool removes any `effort` argument before the launch.
-- **Effort is never set.** No Vernier agent, skill or command carries `effort` in frontmatter, and the orchestrator never passes `effort`. Under those rules the agent runs at the level Claude Code resolves on its own. For Opus 5.5, Sonnet 5.5, Haiku 5.5 and Fable 5.2 that level is `medium` unless the user changed it.
+- **A mod enforces it.** An `agent.spawn` hook checks the requested model against the allowed set and records the model that actually resolved. A `tool.call` hook on the Agent tool removes any `effort` argument before the launch, so the agent's pinned `medium` applies.
+- **Effort is pinned to `medium`.** Every Vernier agent declares `effort: medium` in frontmatter. Leaving effort unset would not guarantee `medium`: a subagent on the session's model inherits the user's `/effort`, and a skill's `effort` is passed down (section 2). Frontmatter beats both. Only the user's own `CLAUDE_CODE_EFFORT_LEVEL` (or an organization cap) can still change it, and Vernier accepts that. The orchestrator never passes `effort`; skills and commands never set it.
 - **Aliases, not full IDs.** Frontmatter uses `haiku`, `sonnet` and `opus`, so it follows the user's provider pins. The mod treats a resolved model that is older than expected as a fallback case (see [Fallbacks](#fallback-rules)).
 
 ## 1. Mechanisms that choose a subagent's model
@@ -87,13 +87,13 @@ These are two different defaults. Claude Code sends its own default with each re
 
 Sources: effort page ("Most Claude models default to high ...; Claude Opus 5.5 and Claude Haiku 5.5 default to medium", "Setting effort to the model's default ... produces exactly the same behavior as omitting the effort parameter"); model-config "Adjust effort level" item 5 ("Fable 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5 default to `medium`, and Opus 4.7 defaults to `xhigh`. Other models in the effort levels table default to `high`"); env-vars `CLAUDE_CODE_ALWAYS_ENABLE_EFFORT`.
 
-**Decision on the term.** For Vernier, "default effort" means *the level Claude Code resolves when Vernier contributes nothing*. Concretely, that is Claude Code's model default unless the user changed it. Vernier does not export `CLAUDE_CODE_EFFORT_LEVEL=auto`. That variable makes Claude Code send no level, so the API default applies (model-config "Send no effort level"). It is a global, user-owned switch, and for Sonnet 5.5 and Fable 5.2 it would silently raise the level to `high`. A user who wants API defaults can set it, and Vernier does not counteract it.
+**Decision on the term (revised 2026-12-07).** For Vernier, "default effort" means **`medium`**, pinned in each agent's frontmatter. It equals Claude Code's default for the whole Claude 5 lineup, so the pin changes nothing on a clean setup and removes the inheritance cases below. The original analysis follows. It defined the term as *the level Claude Code resolves when Vernier contributes nothing*. Concretely, that is Claude Code's model default unless the user changed it. Vernier does not export `CLAUDE_CODE_EFFORT_LEVEL=auto`. That variable makes Claude Code send no level, so the API default applies (model-config "Send no effort level"). It is a global, user-owned switch, and for Sonnet 5.5 and Fable 5.2 it would silently raise the level to `high`. A user who wants API defaults can set it, and Vernier does not counteract it.
 
 ### What the user can still change (accepted, not fought)
 
 `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_EFFORT`, `/effort` or `--effort` (these reach only subagents on the main conversation's model), `modelSettings` and `effortLevel` (**unverified** for subagents), and `maxEffortLevel` or an organization cap, which "still limits the level the skill or subagent runs at". Each one is the user's or the organization's own choice. Vernier's guarantee covers only what Vernier itself sets.
 
-One practical consequence: if an agent resolves to the same model as the main session (for example `odd-verifier: opus` under an Opus 5.5 session), it runs at whatever `/effort` the user picked. Vernier cannot prevent this without setting `effort`, which is forbidden. It stays the user's choice.
+One practical consequence of leaving effort unset: if an agent resolves to the same model as the main session (for example `odd-verifier: opus` under an Opus 5.5 session), it would run at whatever `/effort` the user picked. **This is why the revised policy pins `effort: medium` in frontmatter**, which beats the session level and the level a skill passes down.
 
 ## 3. Alias drift across providers
 
@@ -151,7 +151,7 @@ This block goes into the orchestrator section that Vernier injects (`prompt.sect
 ## Subagent models
 
 Launch Vernier agents without `model` and without `effort`; each agent's own
-definition picks its model, and every model runs at its default effort.
+definition picks its model and pins effort to medium.
 
 You may pass `model` only to escalate one launch, and only to a value in that
 agent's allowed set:
@@ -168,21 +168,21 @@ model, relaunch it without `model`; do not argue with the refusal.
 
 ### Mod enforcement and audit (deterministic)
 
-1. **Effort strip.** `on('tool.call', { tool: 'Agent' }, ...)`: if the input has `effort` and `subagentType` names a Vernier agent (`vernier:*`), call `next` with `effort` removed and `$.ui.log` one line. Removal is used instead of denial so the launch proceeds at default effort without spending a retry turn. Option: apply it to every subagent type, not only Vernier's, if the user opts in through `userConfig`.
+1. **Effort strip.** `on('tool.call', { tool: 'Agent' }, ...)`: if the input has `effort` and `subagentType` names a Vernier agent (`vernier:*`), call `next` with `effort` removed and `$.ui.log` one line. Removal is used instead of denial so the launch proceeds at the pinned `medium` without spending a retry turn. Option: apply it to every subagent type, not only Vernier's, if the user opts in through `userConfig`.
 2. **Model gate.** `on('agent.spawn', ...)` for `subagentType` matching `vernier:*`:
    - `e.model` undefined: pass through (the frontmatter default applies).
    - `e.model` in the agent's allowed set: pass through.
    - `e.model` outside the set: return `{ deny: "<agent> allows models: <set>. Relaunch without model." }`.
    - `fable` is allowed only when `userConfig.allow_fable` is true.
 3. **Resolved-model audit.** `const r = await next(e)`. `r.model` is the resolved ID. Append `{ agent, requested: e.model ?? null, resolved: r.model, parentModel: e.parentModel, ts }` to `$.store` (capped ring) and apply the [fallback rules](#fallback-rules). A `/vernier:models` command can print the log.
-4. **Static lint (CI).** A test fails if any file under `agents/`, `skills/` or `commands/` has an `effort:` frontmatter key or `model:` set to a full ID or `inherit` (exception: none today). It also checks each agent's `model` against the table below.
+4. **Static lint (CI).** A test fails if any file under `agents/` lacks `effort: medium` or sets any other effort value, if any file under `skills/` or `commands/` has an `effort:` frontmatter key, or if a `model:` is set to a full ID or `inherit` (exception: none today). It also checks each agent's `model` against the table below.
 5. **User and organization overrides win.** If `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` is set or an allowlist substitutes a model, the mod logs the difference between requested and resolved and does not fight it.
 
 **Unverified for the gate:** whether an `agent.spawn` rewrite or deny takes effect when `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` is set, and whether `agent.spawn` fires with `e.model` undefined for a launch with no parameter (the type comment suggests it does).
 
 ### Per-agent table
 
-"Default effort" is what the agent runs at when the user has changed nothing (section 2). "CC" means Claude Code. Escalation targets are the allowed set beyond the default.
+Every agent below pins `effort: medium` in frontmatter (revised policy). The "Default effort it gets" column shows that `medium` is also each model's Claude Code default, so the pin matches the clean-setup behaviour. On Haiku 4.5, which rejects effort, Claude Code does not send it. "CC" means Claude Code. Escalation targets are the allowed set beyond the default.
 
 | Agent | Default model | Allowed escalation | Why | Default effort it gets | Fallback when the model is missing or the alias resolves to an older model |
 |---|---|---|---|---|---|
@@ -225,15 +225,15 @@ A `$.model.complete` call makes sense only where a deterministic rule cannot dec
 - **Risk-line parsing, review cadence, surfaces checks.** Deterministic. No model call is needed.
 - **Classifying a free-text user request as change or read-only** (ODD step 1) before injecting writer rules. Possible, but the orchestrator model already does this in context. A second opinion would add latency to every prompt and spend the user's usage without visibility.
 
-Decision: **no mod-side model call in M1.** If a later milestone adds one, it uses `model: 'haiku'`, no `effort`, a small `maxTokens` (for example 20 for a one-word label), and `prompt` arrays with `cache: true` on the static rules, as the mods API advises for other providers. Treat `!r.isAnswered` as the conservative outcome (for example "high risk"). Gate the feature behind a `userConfig` switch, because the call bills the user.
+Decision: **no mod-side model call in M1.** If a later milestone adds one, it uses `model: 'haiku'`, `effort: 'medium'` (omitted when the alias resolves to Haiku 4.5, which rejects effort), a small `maxTokens` (for example 20 for a one-word label), and `prompt` arrays with `cache: true` on the static rules, as the mods API advises for other providers. Treat `!r.isAnswered` as the conservative outcome (for example "high risk"). Gate the feature behind a `userConfig` switch, because the call bills the user.
 
 ## 6. Effort policy (the guarantee)
 
-Vernier guarantees that **nothing Vernier ships or injects sets an effort level**:
+Vernier guarantees that **every Vernier agent runs at `medium`** and that nothing else Vernier ships sets an effort level:
 
-1. No `effort:` key in any `agents/*.md`, `skills/*/SKILL.md` or `commands/*.md` frontmatter. Checked by the CI lint, which runs on every commit.
-2. The orchestrator rule text says "Never pass `effort`". The `tool.call` hook removes an `effort` argument from Agent calls to `vernier:*` agents.
-3. No `$.model.complete` call passes `effort`. Checked by the lint with a source grep in `mods/`.
+1. Every `agents/*.md` has `effort: medium`; no `skills/*/SKILL.md` or `commands/*.md` has an `effort:` key. Checked by the CI lint, which runs on every commit.
+2. The orchestrator rule text says "Never pass `effort`". The `tool.call` hook removes an `effort` argument from Agent calls to `vernier:*` agents, so the frontmatter `medium` applies.
+3. A `$.model.complete` call, if one is ever added, passes `effort: 'medium'` except on models that reject effort. Checked by the lint with a source grep in `mods/`.
 4. Vernier does not set `CLAUDE_CODE_EFFORT_LEVEL`, `CLAUDE_CODE_SUBAGENT_EFFORT`, `effortLevel`, `modelSettings` or `maxEffortLevel`. The plugin writes no settings (roadmap principle 3).
 5. `userConfig` exposes **no** effort option. This supersedes the "model and effort per role" wording in [roadmap.md](../roadmap.md) (phase-3 `userConfig` profiles) and the effort column of [choosing.md](../models/choosing.md#recommended-model-per-agent-role-in-this-plugin) for Vernier's own agents. Both pages should be updated to point here.
 
@@ -241,7 +241,7 @@ What to check by hand when testing: `/tasks` shows each running subagent's model
 
 ## Open questions
 
-- **Unverified:** the effort a subagent gets when it runs on a model other than the session's and nothing sets one. It is probably the saved per-model level or Claude Code's model default; the docs only say the session level "doesn't apply".
+- **Resolved by pinning `medium`** (kept for the record): the effort a subagent gets when it runs on a model other than the session's and nothing sets one. It is probably the saved per-model level or Claude Code's model default; the docs only say the session level "doesn't apply".
 - **Unverified:** whether `modelSettings.<model>.effortLevel` and `effortLevel` apply to subagents.
 - **Unverified:** whether `$.model.complete` without `effort` sends Claude Code's default or no level (this matters only for non-Haiku models).
 - **Unverified:** whether an `agent.spawn` hook can see the resolved model before the agent starts and launch again with another model, or only after (fallback rule 1).

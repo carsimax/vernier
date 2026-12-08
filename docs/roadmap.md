@@ -69,13 +69,13 @@ ODD is prompt text plus one deterministic tool, so it ships first and works befo
 | # | Task | Acceptance |
 |---|---|---|
 | 1.1 | ODD protocol section, rewritten: 7 steps, task size, high-risk list, Risk line, resume | Evals: read-only requests produce no writes; a clarifying question comes on ambiguous intent; every code change ends with a Risk line |
-| 1.2 | Agents `odd-explorer` (read-only, ~2k-token report with `path:line` evidence), `odd-writer` (needs `## Allowed edit surfaces`), `odd-verifier` (follows the verify method). Model per [agent models](./decisions/agent-models.md): a fixed alias in frontmatter, escalation only within an allowed set, `effort` never set (each model runs at its Claude Code default) | Evals: the explorer never edits; the writer stays inside its surfaces |
+| 1.2 | Agents `odd-explorer` (read-only, ~2k-token report with `path:line` evidence), `odd-writer` (needs `## Allowed edit surfaces`), `odd-verifier` (follows the verify method). Model per [agent models](./decisions/agent-models.md): a fixed alias in frontmatter, escalation only within an allowed set, `effort: medium` pinned in every agent | Evals: the explorer never edits; the writer stays inside its surfaces |
 | 1.3 | Skill `odd-tracking`: feature document format (`## Specs`, `## Tasks`, `## Log`), requirement changes, resume | Eval: a large task creates the document before the first source write |
 | 1.4 | Skills `verify-method` and `test-first` (RED → GREEN → refactor, differential check) | Eval: the writer reports a RED test before its fix |
 | 1.5 | Skill `work-unit-commits` (~400-line units, high-risk units committed alone, Conventional Commits) | Eval on a fixture repo |
 | 1.6 | Mod tool `risk_assess`: diff against a base ref, port of the path and content token rules (high, medium, passive), `escalate_item` that can only raise risk | Unit tests for each rule against fixture diffs; output matches upstream on 10 sample diffs |
 | 1.7 | Commands `/vernier:status` (open feature documents and their task state) and `/vernier:resume` | Manual check plus a test |
-| 1.7b | Model guard per [agent models](./decisions/agent-models.md): mod `agent.spawn` refuses models outside each agent's allowed set and logs the model that ran; `tool.call` strips `effort` from Agent calls; a lint fails the build if any agent, skill or command sets `effort:` | Unit tests for the guard; the lint fails on a seeded `effort:` |
+| 1.7b | Model guard per [agent models](./decisions/agent-models.md): mod `agent.spawn` refuses models outside each agent's allowed set and logs the model that ran; `tool.call` strips `effort` from Agent calls so the pinned `medium` applies; a lint fails the build if an agent lacks `effort: medium` or a skill or command sets `effort:` | Unit tests for the guard; the lint fails on a seeded `effort:` |
 | 1.8 | Writer and verifier admission in mod `agent.spawn`/`tool.call` hooks: a writer needs `Spec: odd/tasks/<f>.md … T<n>`, the context backstop, or pairwise-disjoint `## Allowed edit surfaces`; a verifier needs `Risk: item N`. Port gentle-shell `lib/writer-surfaces.ts` and `lib/verifier-admission.ts` as pure JS | Unit tests for the grammar and the surface-overlap check; an eval where an inadmissible launch is rejected with its reason |
 | 1.9 | Deterministic notices: exploration budget (3 lookups or 40 KB), context backstop (`min(150k, 0.15 × window)`), commit slice (authored lines against 400), conflict-marker refusal on `git commit`; a settle reminder when a declared risk had no verifier (one continuation, never a loop) | Unit tests per notice; each fires once per trigger |
 | 1.10 | Tool `odd_phase` (authorizing, exploring, researching, deciding, planning, implementing, checking, closing) shown with `$.ui.status` | The phase is visible while ODD runs |
@@ -136,7 +136,7 @@ The design follows gentle-shell's newer RDD semantics (contract `review-integrat
 ### M6 — Polish and release
 
 - Output styles (neutral by default, optional persona) and an optional theme.
-- User configuration through `userConfig`: profiles that change each role's default model within its allowed set (never effort; see [agent models](./decisions/agent-models.md)), orchestrator mode (`organic` or `full-delegation`), delivery strategy, review default.
+- User configuration through `userConfig`: profiles that change each role's default model within its allowed set (effort stays `medium`; see [agent models](./decisions/agent-models.md)), orchestrator mode (`organic` or `full-delegation`), delivery strategy, review default.
 - Marketplace entry, versioning, changelog, install guide.
 - Upstream-drift check: a documented procedure that pulls both upstreams (`reference/gentle-ai`, `reference/gentle-shell`) and diffs the ODD, RDD and skills sources against the snapshots in [gentle-ai](./upstream/gentle-ai.md) and [gentle-shell](./upstream/gentle-shell.md).
 
