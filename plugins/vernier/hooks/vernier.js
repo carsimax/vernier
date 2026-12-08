@@ -1,5 +1,6 @@
 // Vernier hooks module. A tool's body runs at `tool.run`, after Claude Code's
 // permission check, never at `tool.call` (docs/decisions/m0-runtime-limits.md).
+import { installModelGuard } from './lib/model-guard.js'
 
 async function about($) {
   const manifest = JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`))
@@ -7,6 +8,8 @@ async function about($) {
 }
 
 export function register(on) {
+  installModelGuard(on)
+
   on('session.start', async ($, e, next) => {
     await $.tool.register({
       name: 'about',

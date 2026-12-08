@@ -213,7 +213,8 @@ gentle-ai's code already treats `haiku` as "default effort only" (`ClaudeEfforts
 
 Applied by the `agent.spawn` hook after `next`, using `r.model`:
 
-1. **Resolved ID contains `haiku-4-5`** and the agent is `odd-explorer`: rerun the spawn as `next({ ...e, model: 'sonnet' })` *before* the agent starts. This requires the hook to inspect resolution first; if that is not possible, decide from `e.parentModel` and the provider env vars (`CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`) via `$.env.get`. **Unverified** which of the two is possible.
+1. **Resolved ID contains `haiku-4-5`** and the agent is `odd-explorer`: rerun the spawn as `next({ ...e, model: 'sonnet' })` *before* the agent starts. This requires the hook to inspect resolution first; if that is not possible, decide from `e.parentModel` and the provider env vars (`CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX`, `CLAUDE_CODE_USE_FOUNDRY`) via `$.env.get`.
+   **Revised 2026-12-07 (M1.7b):** the hook cannot inspect resolution first. Per the type declarations, `agent.spawn` fires with "its model not yet resolved", and `next(e)` starts the agent and returns its `agentId`. The mod therefore decides before `next`: a set `ANTHROPIC_DEFAULT_HAIKU_MODEL` decides (`haiku-4` means legacy); otherwise any of the three provider variables means legacy. Implemented in `plugins/vernier/hooks/lib/models.js` (`haikuIsLegacy`).
 2. **Resolved ID contains `sonnet-4-5`**: log once per session with `$.ui.toast`, naming `ANTHROPIC_DEFAULT_SONNET_MODEL`, and launch unchanged.
 3. **Resolved ID differs from the requested family** (allowlist or `_FORCE`): log only.
 4. **Model not on the user's plan**: subscription plans all default to Opus 5.5 (KB [models/README.md](../models/README.md#claude-code-aliases-and-defaults)), and Vernier never defaults to `fable`, so no default in the table depends on a plan tier. **Unverified**: whether any plan restricts `haiku` or `sonnet` for subagents.
@@ -244,7 +245,7 @@ What to check by hand when testing: `/tasks` shows each running subagent's model
 - **Resolved by pinning `medium`** (kept for the record): the effort a subagent gets when it runs on a model other than the session's and nothing sets one. It is probably the saved per-model level or Claude Code's model default; the docs only say the session level "doesn't apply".
 - **Unverified:** whether `modelSettings.<model>.effortLevel` and `effortLevel` apply to subagents.
 - **Unverified:** whether `$.model.complete` without `effort` sends Claude Code's default or no level (this matters only for non-Haiku models).
-- **Unverified:** whether an `agent.spawn` hook can see the resolved model before the agent starts and launch again with another model, or only after (fallback rule 1).
+- **Resolved (2026-12-07):** an `agent.spawn` hook sees the resolved model only after `next(e)`, which has already started the agent. Fallback rule 1 decides from the environment instead.
 - **Unverified:** how an `agent.spawn` rewrite interacts with `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` and with allowlist fallback.
 - **Unverified:** whether a full model ID in plugin agent frontmatter is mapped to the provider's ID on Bedrock and Google Cloud the way `--model` is.
 - **Unverified:** whether `${user_config.KEY}` is substituted in agent frontmatter. The docs list only the Markdown body, so this decision assumes it is not.

@@ -36,6 +36,15 @@ for f in "$plugin"/agents/*.md; do
     haiku | sonnet | opus | fable) ;;
     *) fail "$f: model must be an alias (haiku, sonnet, opus, fable); found '${model:-none}'" ;;
   esac
+  # The mod's policy table (hooks/lib/models.js) is the single source.
+  name=$(field "$f" name)
+  policy=$(sed -n "s/^  '$name': { model: '\([a-z]*\)'.*/\1/p" "$plugin/hooks/lib/models.js")
+  [ -n "$policy" ] || fail "$f: agent '$name' has no entry in hooks/lib/models.js"
+  [ -z "$policy" ] || [ "$policy" = "$model" ] || fail "$f: model '$model' differs from hooks/lib/models.js ('$policy')"
+done
+
+for name in $(sed -n "s/^  '\([a-z-]*\)': { model: .*/\1/p" "$plugin/hooks/lib/models.js"); do
+  [ -e "$plugin/agents/$name.md" ] || fail "hooks/lib/models.js: '$name' has no agents/$name.md"
 done
 
 for f in $(find "$plugin/skills" "$plugin/commands" -name '*.md' 2>/dev/null); do

@@ -68,7 +68,7 @@ Build the plugin skeleton and settle every runtime question before writing featu
 
 ODD is prompt text plus one deterministic tool, so it ships first and works before memory exists. The feature document file is the source of truth; the memory mirror comes in M4.
 
-**Status: in progress.** Done: 1.1 (protocol in `instructions/core.md`), 1.2 (the three agents) and the static lint of 1.7b (`scripts/lint-frontmatter.sh`). Evals `question-read-only`, `ambiguous-intent`, `small-risk-line` and `writer-surfaces` pass. The Risk line measured Δ +0.33 against a run without the plugin. `ambiguous-intent` shows no Δ, because the model already asks without Vernier, and stays as a regression guard. The explorer's read-only rule is enforced by its `tools:` list, not by an eval.
+**Status: in progress.** Done: 1.1 (protocol in `instructions/core.md`), 1.2 (the three agents) and 1.7b (static lint in `scripts/lint-frontmatter.sh`; model guard, effort strip and audit in `hooks/lib/model-guard.js`, checked live). Evals `question-read-only`, `ambiguous-intent`, `small-risk-line` and `writer-surfaces` pass. The Risk line measured Δ +0.33 against a run without the plugin. `ambiguous-intent` shows no Δ, because the model already asks without Vernier, and stays as a regression guard. The explorer's read-only rule is enforced by its `tools:` list, not by an eval.
 
 | # | Task | Acceptance |
 |---|---|---|
