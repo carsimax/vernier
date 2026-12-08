@@ -1,6 +1,8 @@
 // Vernier hooks module. A tool's body runs at `tool.run`, after Claude Code's
 // permission check, never at `tool.call` (docs/decisions/m0-runtime-limits.md).
 import { installModelGuard } from './lib/model-guard.js'
+import { parseEscalation } from './lib/risk-rules.js'
+import { assessRisk } from './lib/risk-snapshot.js'
 
 async function about($) {
   const manifest = JSON.parse(await $.fs.read(`${$.plugin.root}/.claude-plugin/plugin.json`))
@@ -18,8 +20,38 @@ export function register(on) {
         'Call it when the user asks whether Vernier is installed or working.',
       inputSchema: { type: 'object', properties: {} },
     })
+    await $.tool.register({
+      name: 'risk_assess',
+      description:
+        "Classify the risk of the current change: the working tree (tracked edits and new files that are not ignored) " +
+        "compared with a base commit (default HEAD). Returns JSON with `risk` (passive, medium, high, or none when " +
+        'nothing changed), `reasons` (code, path, detail), `changed_paths` and `changed_lines`. ' +
+        'High means a path or added line touches auth, security, payments, shell or process execution, permissions or a ' +
+        'known dangerous call; passive means every changed file is plain documentation proven by its content. ' +
+        'Call it before writing the Risk line of a code change, and pass base to assess commits already made ' +
+        '(for example the branch point). To raise the result to high for a high-risk item the rules cannot see, ' +
+        'pass escalate_item (1-6, as in the ODD high-risk list) with escalate_reason; this never lowers a tier. ' +
+        'Read-only: it does not stage, commit or change any file.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          base: { type: 'string', description: 'Commit to compare against, such as HEAD~3 or main. Default HEAD.' },
+          escalate_item: { type: 'integer', minimum: 1, maximum: 6, description: 'High-risk item that applies (1 data, 2 security, 3 contracts, 4 concurrency, 5 delivery, 6 untested).' },
+          escalate_reason: { type: 'string', description: 'One line on why the item applies. Required with escalate_item.' },
+        },
+      },
+    })
     return next(e)
   })
+
+  on('tool.run', { tool: 'mcp__vernier__risk_assess' }, async ($, e) => {
+    const escalation = parseEscalation(e.escalate_item, e.escalate_reason)
+    if (escalation?.error) return { deny: escalation.error }
+    const git = (args, init = {}) => $.process.run(['git', ...args], { timeoutMs: 120_000, env: init.env, stdin: init.stdin })
+    const result = await assessRisk(git, { base: e.base || 'HEAD', escalation })
+    if (result.error) return { deny: result.error }
+    return { result: JSON.stringify(result, null, 2) }
+  }).catch(($, e, next) => ({ deny: 'risk_assess failed: ' + (next.error?.message ?? 'unknown error') }))
 
   on('tool.run', { tool: 'mcp__vernier__about' }, async ($) => about($))
     .catch(() => ({ deny: 'Vernier could not read its own manifest.' }))

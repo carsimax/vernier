@@ -2,7 +2,7 @@
 
 Vernier is a Claude Code plugin that adds a disciplined engineering workflow on top of Claude Code: Organic Driven Development (ODD) first, then Receipt-Driven Development (RDD), with native memory and a native code index. It has zero third-party dependencies: everything runs on Claude Code's own primitives, its mods runtime and `git`.
 
-**Status: milestone M1 in progress.** This build delivers the ODD protocol at session start (steps, task size, high-risk items, the Risk line, delegation rules) and ships three agents: `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces) and `odd-verifier` (independent checks for high-risk changes). One tool, `mcp__vernier__about`, reports the installed version. Runtime enforcement, risk assessment and the tracking skills follow.
+**Status: milestone M1 in progress.** This build delivers the ODD protocol at session start (steps, task size, high-risk items, the Risk line, delegation rules) and ships three agents: `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces) and `odd-verifier` (independent checks for high-risk changes). Two tools: `mcp__vernier__risk_assess` classifies the current change as passive, medium or high risk, and `mcp__vernier__about` reports the installed version. A mod guard keeps each agent on its allowed models. Runtime enforcement, risk assessment and the tracking skills follow.
 
 ## Install
 

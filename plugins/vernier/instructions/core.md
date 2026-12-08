@@ -39,6 +39,8 @@ Count an item as applying only when a bounded look shows it does, or cannot rule
 
 End every report of a code change with `Risk: none` or `Risk: item N (reason)`, for example `Risk: item 3 (renames the --out flag)`. Before writing `none`, check whether the change touches shared code that other behaviour also uses.
 
+Before writing the line, run `mcp__vernier__risk_assess` on the change. A `high` result means at least one item applies: name it from the reasons. The tool sees paths and added lines, not intent, so it misses most contract, concurrency and untested changes. When you know such an item applies, pass `escalate_item` and `escalate_reason`. Your judgment can raise its result, never lower it.
+
 ## Delegation
 
 Launch Vernier's agents by their plugin names, without `model` and without `effort`: each agent's definition sets its own model and pins effort to medium.
