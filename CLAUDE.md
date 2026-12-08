@@ -8,7 +8,7 @@ This repository is Vernier (plugin id `vernier`; commands appear as `/vernier:<c
 
 ## Current state
 
-Milestones M0, M1 and M2 (native memory) are done (`docs/decisions/m0-*.md`, `m1-*.md`, `m2-*.md`). M3 (native code index) was cancelled after a spike (`docs/decisions/m3-search-spike.md`); M4 (ODD integration) is in progress. The repository root is a marketplace (`.claude-plugin/marketplace.json`), and the plugin lives in `plugins/vernier/`: manifest, `hooks/vernier.js` (the mod), `instructions/core.md` (the always-on core, injected by a `SessionStart` hook and locked by `tests/core.lock`), `tests/`, `evals/`.
+Product phase 1 is complete: milestones M0, M1, M2 (native memory) and M4 (ODD integration) are done (`docs/decisions/m0-*.md` to `m4-*.md`), and M3 (native code index) was cancelled after a spike (`docs/decisions/m3-search-spike.md`). Next is M5 (RDD). The repository root is a marketplace (`.claude-plugin/marketplace.json`), and the plugin lives in `plugins/vernier/`: manifest, `hooks/vernier.js` (the mod), `instructions/core.md` (the always-on core, injected by a `SessionStart` hook and locked by `tests/core.lock`), `tests/`, `evals/`.
 
 ```sh
 scripts/check.sh                          # validate --strict, mod tests, core digest lock

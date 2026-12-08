@@ -43,6 +43,21 @@ A copy in memory would add a second source of truth to keep in step, and the pla
 
 The two new cases stay in the suite as regressions: a change to the core or to the tracking skill must not make resuming worse.
 
+## Phase-1 exit run (2026-12-08)
+
+The evals above start from a feature document that the fixture wrote. The phase-1 exit asks for more: a feature that Vernier itself tracks and builds across two sessions, with a compaction in between. [`m4-resume/e2e.sh`](./m4-resume/e2e.sh) runs that headless, with `claude -p`, on a fresh `textkit` repository. The feature is a password checker in three units.
+
+| Step | Prompt | What happened |
+|---|---|---|
+| Session A | The request, "in several sessions, with tracking; today only the first unit" | Loaded `odd-tracking`, wrote `odd/tasks/password-validator.md` (S1–S5, T1–T3) and created a branch. Did T1 test-first (RED, then GREEN 5/5), committed, and stopped |
+| `/compact` | | A real compaction: 33.6k tokens down to 9.8k |
+| Session A, compacted | "Sigue con la siguiente unidad" | Read the document and `git log`, then did T2 test-first (2 failures, then 7/7) and committed; T1 untouched |
+| Session B, new | "sigamos con lo del validador de contraseñas" | Listed `odd/tasks/`, read the document and git, then did T3 (README examples checked against the code) and committed |
+
+The run ended with three commits, one per unit, `npm test` at 7/7, a clean tree and no push. The document shows every task `done` with its evidence, and its Log quotes each prompt verbatim. Cost: about $1.20.
+
+The run did not cover the risk check. `--allowedTools` did not grant `mcp__vernier__*`, so `risk_assess` was refused, and each session closed with `Risk: none` and said why. The risk evals cover that behaviour (`risk-by-evidence`, `high-risk-verifier`).
+
 ## Limits
 
 - The fixture is small: one open document with three tasks. A repository with several open documents could make the choice between them ambiguous. `/vernier:resume` and `odd_status` already list open documents first.

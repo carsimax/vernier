@@ -130,7 +130,7 @@ Parsers such as tree-sitter would be a dependency, so the index was to be lexica
 
 ### M4 — ODD integration (completes product phase 1)
 
-**Status: in progress.** Done: 4.1, decided against a memory mirror of the feature document ([decision](./decisions/m4-resume.md)); 4.2, decided against Judgment Day ([decision](./decisions/m4-review-spike.md)). 4.3, two skills built (`issue-creation`, `comment-writer`) and four decided against ([PR skills](./decisions/m4-pr-skills.md), [the rest](./decisions/m4-skills.md)). 4.4 deferred: no visual mod for now ([decision](./decisions/m4-ui.md)).
+**Status: done (2026-12-08); product phase 1 complete.** Done: 4.1, decided against a memory mirror of the feature document ([decision](./decisions/m4-resume.md)); 4.2, decided against Judgment Day ([decision](./decisions/m4-review-spike.md)). 4.3, two skills built (`issue-creation`, `comment-writer`) and four decided against ([PR skills](./decisions/m4-pr-skills.md), [the rest](./decisions/m4-skills.md)). 4.4 deferred: no visual mod for now ([decision](./decisions/m4-ui.md)).
 
 | # | Task | Acceptance |
 |---|---|---|
@@ -139,7 +139,7 @@ Parsers such as tree-sitter would be a dependency, so the index was to be lexica
 | 4.3 | Remaining skills, rewritten: `chained-pr`, `branch-pr`, `issue-creation`, `comment-writer`, `cognitive-doc-design`, `systemic-issue-triage`. **Done.** Built `issue-creation` and `comment-writer`: without them, about 4 issue drafts in 10 checked the reporter's Code of Conduct box, and every review comment came out in the user's language rather than the PR's, at about 450 words ([M4.3](./decisions/m4-skills.md)). Not built: `branch-pr`, `chained-pr`, `cognitive-doc-design` and `systemic-issue-triage`. Their evals pass without Vernier, and `work-unit-commits` covers the split of an oversized branch ([PR skills](./decisions/m4-pr-skills.md), [the rest](./decisions/m4-skills.md)). | One eval each |
 | 4.4 | Mod UI: an `AbovePrompt` band (feature, current task, last Risk line); a Changes pane (git status and diffs for the repo and its worktrees); an ODD tasks pane rendering `odd/tasks/*.md`, amber when the plan goes stale; an `AgentRow` decoration. **Deferred by the user:** mods stay functional for now; a prototype of the band and the tasks pane was built, then removed, and the Changes pane and `AgentRow` would duplicate Claude Code ([M4.4](./decisions/m4-ui.md)) | Visible in the terminal; nothing breaks in `-p` |
 
-**Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; all tests and evals pass.
+**Exit (product phase 1):** a feature built across two sessions, with a compaction in between, resumes correctly; all tests and evals pass. **Met:** [phase-1 exit run](./decisions/m4-resume.md#phase-1-exit-run-2026-12-08); full eval suite green.
 
 ### M5 — RDD (product phase 2)
 
