@@ -8,7 +8,7 @@ This repository is Vernier (plugin id `vernier`; commands appear as `/vernier:<c
 
 ## Current state
 
-Milestone M0 is done (`docs/decisions/m0-*.md`); the next work is M1 (ODD core). The repository root is a marketplace (`.claude-plugin/marketplace.json`), and the plugin lives in `plugins/vernier/`: manifest, `hooks/vernier.js` (the mod), `instructions/core.md` (the always-on core, injected by a `SessionStart` hook and locked by `tests/core.lock`), `tests/`, `evals/`.
+Milestones M0 and M1 are done (`docs/decisions/m0-*.md`, `docs/decisions/m1-*.md`). Next: effectiveness evals (WU8), then M2 (RDD). The repository root is a marketplace (`.claude-plugin/marketplace.json`), and the plugin lives in `plugins/vernier/`: manifest, `hooks/vernier.js` (the mod), `instructions/core.md` (the always-on core, injected by a `SessionStart` hook and locked by `tests/core.lock`), `tests/`, `evals/`.
 
 ```sh
 scripts/check.sh                          # validate --strict, mod tests, core digest lock

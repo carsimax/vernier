@@ -68,7 +68,7 @@ Build the plugin skeleton and settle every runtime question before writing featu
 
 ODD is prompt text plus one deterministic tool, so it ships first and works before memory exists. The feature document file is the source of truth; the memory mirror comes in M4.
 
-**Status: in progress.** Done:
+**Status: done (2026-12-08).** Exit run: [M1 exit](./decisions/m1-exit.md). Done:
 
 - 1.1: the protocol in `instructions/core.md`.
 - 1.2: the three agents.
@@ -81,7 +81,7 @@ ODD is prompt text plus one deterministic tool, so it ships first and works befo
 - 1.11: Controlled Engineering as the `controlled_engineering` option ([decision](./decisions/m1-skills.md)).
 - 1.12: the deny-only guard as the `guard` option, with unit tests on its deny list, checked live ([decision](./decisions/m1-commands-guard.md)).
 
-Evals `question-read-only`, `ambiguous-intent`, `small-risk-line`, `writer-surfaces`, `writer-refused`, `tracking-large`, `red-first`, `unit-commits` and `controlled-writer` pass. The Risk line measured Δ +0.33 against a run without the plugin. `ambiguous-intent` shows no Δ, because the model already asks without Vernier, and stays as a regression guard. The explorer's read-only rule is enforced by its `tools:` list, not by an eval.
+Evals `about-tool`, `question-read-only`, `ambiguous-intent`, `small-risk-line`, `writer-surfaces`, `writer-refused`, `tracking-large`, `red-first`, `unit-commits` and `controlled-writer` pass. The Risk line measured Δ +0.33 against a run without the plugin. `ambiguous-intent` shows no Δ, because the model already asks without Vernier, and stays as a regression guard. The explorer's read-only rule is enforced by its `tools:` list, not by an eval.
 
 | # | Task | Acceptance |
 |---|---|---|
