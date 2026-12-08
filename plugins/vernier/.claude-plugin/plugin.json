@@ -2,7 +2,19 @@
   "name": "vernier",
   "version": "0.0.1",
   "description": "ODD and RDD engineering workflow for Claude Code, with native memory and a native code index. Zero third-party dependencies.",
-  "author": { "name": "carsimax" },
+  "author": {
+    "name": "carsimax"
+  },
   "license": "MIT",
-  "engines": { "claude-code": ">=2.1.339" }
+  "engines": {
+    "claude-code": ">=2.1.339"
+  },
+  "userConfig": {
+    "controlled_engineering": {
+      "type": "boolean",
+      "title": "Controlled Engineering",
+      "description": "Add a section to odd-writer and odd-verifier launches that keeps out machinery nobody asked for (new flags, retries, layers, environments); writers then end with an Additions: line.",
+      "default": false
+    }
+  }
 }

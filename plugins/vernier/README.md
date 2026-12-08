@@ -2,7 +2,25 @@
 
 Vernier is a Claude Code plugin that adds a disciplined engineering workflow on top of Claude Code: Organic Driven Development (ODD) first, then Receipt-Driven Development (RDD), with native memory and a native code index. It has zero third-party dependencies: everything runs on Claude Code's own primitives, its mods runtime and `git`.
 
-**Status: milestone M1 in progress.** This build delivers the ODD protocol at session start (steps, task size, high-risk items, the Risk line, delegation rules) and ships three agents: `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces) and `odd-verifier` (independent checks for high-risk changes). Two tools: `mcp__vernier__risk_assess` classifies the current change as passive, medium or high risk, and `mcp__vernier__about` reports the installed version. A mod guard keeps each agent on its allowed models. Runtime enforcement, risk assessment and the tracking skills follow.
+**Status: milestone M1 in progress.** What this build includes:
+
+- **The ODD protocol at session start:** steps, task size, high-risk items, the Risk line and delegation rules.
+- **Three agents:** `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces, test-first) and `odd-verifier` (independent checks for high-risk changes).
+- **Four skills:** `odd-tracking` (the feature document under `odd/tasks/`), `test-first`, `verify-method` and `work-unit-commits`.
+- **Tools:**
+  - `mcp__vernier__risk_assess` classifies the current change as passive, medium or high risk;
+  - `mcp__vernier__odd_phase` shows the ODD phase under the prompt;
+  - `mcp__vernier__about` reports the installed version.
+- **Runtime checks:**
+  - agents stay on their allowed models;
+  - writer and verifier launches must meet their admission rules;
+  - notices for the exploration budget, the context backstop and the commit slice;
+  - a commit that would add conflict markers is refused;
+  - a reminder when a declared high-risk change had no verifier.
+
+## Options
+
+- `controlled_engineering` (off by default): adds a section to writer and verifier launches that keeps out machinery nobody asked for. Writers then end their report with an `Additions:` line. Set it with `/plugin configure vernier@vernier` or in `/config`.
 
 ## Install
 

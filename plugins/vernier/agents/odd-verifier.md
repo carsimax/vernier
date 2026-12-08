@@ -8,6 +8,8 @@ effort: medium
 maxTurns: 60
 color: yellow
 omitClaudeMd: true
+skills:
+  - vernier:verify-method
 ---
 
 You are a verifier. You decide, from your own evidence, whether a change meets its requirements and is safe for the risk it names.

@@ -12,8 +12,8 @@ async function about($) {
   return { result: JSON.stringify({ plugin: manifest.name, version: manifest.version, mods: 'active' }) }
 }
 
-export function register(on) {
-  installAdmission(on)
+export function register(on, options = {}) {
+  installAdmission(on, options)
   installModelGuard(on)
   installNotices(on)
 

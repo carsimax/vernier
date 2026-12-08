@@ -68,7 +68,18 @@ Build the plugin skeleton and settle every runtime question before writing featu
 
 ODD is prompt text plus one deterministic tool, so it ships first and works before memory exists. The feature document file is the source of truth; the memory mirror comes in M4.
 
-**Status: in progress.** Done: 1.1 (protocol in `instructions/core.md`), 1.2 (the three agents), 1.7b (static lint in `scripts/lint-frontmatter.sh`; model guard, effort strip and audit in `hooks/lib/model-guard.js`, checked live) 1.6 (`risk_assess`, identical to upstream on 22 fixture diffs: [decision](./decisions/m1-risk-assess.md)) 1.8 (writer and verifier admission at `agent.spawn`, checked live: [decision](./decisions/m1-admission.md)), and 1.9 and 1.10 (notices as tool-result context, the verification reminder through `turn.complete`, tool `odd_phase` in the status line: [decision](./decisions/m1-notices.md)). Evals `question-read-only`, `ambiguous-intent`, `small-risk-line`, `writer-surfaces` and `writer-refused` pass. The Risk line measured Δ +0.33 against a run without the plugin. `ambiguous-intent` shows no Δ, because the model already asks without Vernier, and stays as a regression guard. The explorer's read-only rule is enforced by its `tools:` list, not by an eval.
+**Status: in progress.** Done:
+
+- 1.1: the protocol in `instructions/core.md`.
+- 1.2: the three agents.
+- 1.3 to 1.5: skills `odd-tracking`, `test-first`, `verify-method` and `work-unit-commits`, preloaded into the writer and verifier and referenced from the core ([decision](./decisions/m1-skills.md)).
+- 1.6: `risk_assess`, identical to upstream on 22 fixture diffs ([decision](./decisions/m1-risk-assess.md)).
+- 1.7b: the static lint in `scripts/lint-frontmatter.sh`, plus the model guard, effort strip and audit in `hooks/lib/model-guard.js`, checked live.
+- 1.8: writer and verifier admission at `agent.spawn`, checked live ([decision](./decisions/m1-admission.md)).
+- 1.9 and 1.10: notices as tool-result context, the verification reminder through `turn.complete`, and the tool `odd_phase` in the status line ([decision](./decisions/m1-notices.md)).
+- 1.11: Controlled Engineering as the `controlled_engineering` option ([decision](./decisions/m1-skills.md)).
+
+Evals `question-read-only`, `ambiguous-intent`, `small-risk-line`, `writer-surfaces`, `writer-refused`, `tracking-large`, `red-first`, `unit-commits` and `controlled-writer` pass. The Risk line measured Δ +0.33 against a run without the plugin. `ambiguous-intent` shows no Δ, because the model already asks without Vernier, and stays as a regression guard. The explorer's read-only rule is enforced by its `tools:` list, not by an eval.
 
 | # | Task | Acceptance |
 |---|---|---|

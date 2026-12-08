@@ -157,3 +157,21 @@ test('other agents pass through', async ($, on) => {
   await $.agent.spawn(launch('vernier:odd-explorer', 'find the parser'))
   expect(seen.spawned.length).toBe(2)
 })
+
+test('Controlled Engineering on: writer and verifier launches carry their section', { options: { controlled_engineering: true } }, async ($, on) => {
+  const seen = stubs(on, { files: [DOC] })
+  const w = await $.agent.spawn(launch('vernier:odd-writer', writerPrompt('src/ce.ts')))
+  await $.agent.spawn(launch('vernier:odd-verifier', 'Verify.\nRisk: item 2 (tokens)'))
+  expect(seen.spawned[0].prompt).toMatch(/## Controlled Engineering[\s\S]*End your report with `Additions: none`/)
+  expect(seen.spawned[1].prompt).toMatch(/## Controlled Engineering[\s\S]*report that check as unverified/)
+  expect(seen.spawned[1].prompt).not.toMatch(/Additions:/)
+  await $.agent.report({ agentId: w.agentId, subagentType: 'vernier:odd-writer', provider: { plugin: 'vernier', tier: 'user' }, status: 'completed', text: '' })
+})
+
+test('Controlled Engineering off by default: prompts pass unchanged', async ($, on) => {
+  const seen = stubs(on, { files: [DOC] })
+  const prompt = writerPrompt('src/ce-off.ts')
+  const w = await $.agent.spawn(launch('vernier:odd-writer', prompt))
+  expect(seen.spawned[0].prompt).toBe(prompt)
+  await $.agent.report({ agentId: w.agentId, subagentType: 'vernier:odd-writer', provider: { plugin: 'vernier', tier: 'user' }, status: 'completed', text: '' })
+})

@@ -15,6 +15,7 @@ import {
   parseAllowedEditSurfaces,
   specDocuments,
 } from './admission.js'
+import { withControlledEngineering } from './controlled.js'
 import { noteVerifierAttempt } from './notices-guard.js'
 
 export const writers = new WriterRegistry()
@@ -22,6 +23,8 @@ export const writers = new WriterRegistry()
 // section of its own keeps them.
 const admitted = new Map()
 let launches = 0
+// The `controlled_engineering` option, read once at load.
+let controlled = false
 
 // Whether a `Spec:` line names a regular file under <cwd>/odd/tasks, symbolic
 // links resolved on both sides.
@@ -94,7 +97,7 @@ async function admitWriter($, e, next) {
 
   let result
   try {
-    result = await next(e)
+    result = await next(withControlledEngineering(e, 'odd-writer', controlled))
   } catch (error) {
     writers.release(key)
     throw error
@@ -109,12 +112,13 @@ async function admitWriter($, e, next) {
 }
 
 async function admitVerifier($, e, next) {
+  const launch = () => next(withControlledEngineering(e, 'odd-verifier', controlled))
   noteVerifierAttempt()
-  if (e.resume?.agentId) return next(e)
-  if (declaredHighRiskItem(e.prompt) !== undefined) return next(e)
+  if (e.resume?.agentId) return launch()
+  if (declaredHighRiskItem(e.prompt) !== undefined) return launch()
   const cwd = e.cwd ?? (await $.session.cwd())
-  if (await namesExistingTask($, e.prompt, cwd)) return next(e)
-  if (await pastBackstop($, e)) return next(e)
+  if (await namesExistingTask($, e.prompt, cwd)) return launch()
+  if (await pastBackstop($, e)) return launch()
   return { deny: VERIFIER_REJECTION }
 }
 
@@ -123,7 +127,8 @@ function failClosed($, e, next) {
   return next.called ? next(e) : { deny: 'Vernier could not check this launch against its admission rules. Do the work inline.' }
 }
 
-export function installAdmission(on) {
+export function installAdmission(on, options = {}) {
+  controlled = options.controlled_engineering === true
   on('agent.spawn', { subagentType: 'vernier:odd-writer' }, admitWriter).catch(failClosed)
   on('agent.spawn', { subagentType: 'vernier:odd-verifier' }, admitVerifier).catch(failClosed)
 
