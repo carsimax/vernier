@@ -11,6 +11,8 @@ Memory lives under Claude Code's plugin data folder ([M2.1](./m2-storage.md)), o
 - `mem_export` writes this project's notes to `.vernier/memory/`.
 - `mem_import` reads them back into this project's memory.
 
+**Revised 2026-12-08 (M3.1):** the folder is in the session's own working tree, from `git rev-parse --show-toplevel`. `$.session.repo().root` names the main working tree even inside a linked worktree (found by the M3.1 probe), so an export from a worktree used to land in the main checkout. The project key still comes from `$.session.repo()`, so all worktrees of a repository share one memory.
+
 Both descriptions say "only when the user asks". Exporting puts notes into a folder that gets committed, which is a decision about what to share, so it is never automatic. Importing is a choice too, because teammates' notes then reach the model through recall. Neither tool commits: export ends by telling the model to have the user review and commit the folder.
 
 ## Format: one JSON file per note

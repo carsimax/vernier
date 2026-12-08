@@ -10,7 +10,7 @@ Which `mem_*` tools does Vernier register, with which arguments, and how do they
 
 A tool body runs inside the session, so it reads what Engram has to be told:
 
-- **Project:** `$.session.repo()` gives the repository root (the main working tree's, for a worktree) and the `origin` URL. The key is the normalized remote, else the root's folder name, else the session folder's name ([M2.1](./m2-storage.md#project-key)). No `git` process is needed.
+- **Project:** `$.session.repo()` gives the repository root (the main working tree's, for a worktree) and the `origin` URL. The key is the normalized remote, else the root's folder name, else the session folder's name ([M2.1](./m2-storage.md#project-key)). No `git` process is needed for the key. **Revised 2026-12-08 (M3.1):** the root reported by `mem_current_project`, where `mem_export` writes, is the session's own working tree from `git rev-parse --show-toplevel` ([m2-share.md](./m2-share.md#two-tools-run-only-when-the-user-asks)).
 - **Session:** `$.session.id()`.
 
 So no tool takes `project` or `session_id`, and none can attach a note to the wrong project or invent a session. Engram's ambiguity branches, recovery tokens and "never invent a session id" rules have nothing to guard here.

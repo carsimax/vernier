@@ -2,7 +2,8 @@ import { expect, test } from 'claude-code/testing'
 import { fakeFs } from './fake-fs.ts'
 
 // Answers the mod's $ calls: session, plugin data folder, clock, and $.fs over the fake.
-function wire(on, { remote = 'git@github.com:o/app.git', data = '/data', fs = fakeFs() } = {}) {
+function wire(on, { remote = 'git@github.com:o/app.git', data = '/data', fs = fakeFs(), toplevel = '/w/app' } = {}) {
+  on('process.run', (_$, e) => ({ value: e.argv.join(' ') === 'git rev-parse --show-toplevel' && toplevel ? { exitCode: 0, stdout: toplevel + '\n', stderr: '', isStdoutTruncated: false } : { exitCode: 128, stdout: '', stderr: 'not a git repository', isStdoutTruncated: false } }))
   on('process.hookEnv', () => ({ value: data ? { CLAUDE_PLUGIN_DATA: data } : {} }))
   on('session.repo', () => ({ value: { root: '/w/app', remote, internal: false, name: null } }))
   on('session.id', () => ({ value: 'S1' }))
@@ -56,4 +57,18 @@ test('mem_export writes the notes into the repository and mem_import reads them 
   expect(parse(await $.tool.call({ tool: 'mcp__vernier__mem_export' }))).toMatchObject({ dir: '.vernier/memory', written: 1 })
   expect(JSON.parse(fs.files.get(`/w/app/.vernier/memory/${saved.id}.json`).data).title).toBe('Chose JWT for auth')
   expect(parse(await $.tool.call({ tool: 'mcp__vernier__mem_import' }))).toEqual({ dir: '.vernier/memory', imported: 0, skipped: 1 })
+})
+
+test("in a worktree the key stays the main tree's, and notes are shared in the session's own tree", async ($, on) => {
+  const fs = wire(on, { remote: null, toplevel: '/w/app-feature' })
+  expect(parse(await $.tool.call({ tool: 'mcp__vernier__mem_current_project' }))).toMatchObject({ project: 'app', root: '/w/app-feature' })
+  const saved = parse(await $.tool.call({ tool: 'mcp__vernier__mem_save', title: 'Chose JWT for auth', content: 'What: JWT.', type: 'decision' }))
+  await $.tool.call({ tool: 'mcp__vernier__mem_export' })
+  expect(fs.files.has(`/w/app-feature/.vernier/memory/${saved.id}.json`)).toBe(true)
+  expect(fs.files.has(`/w/app/.vernier/memory/${saved.id}.json`)).toBe(false)
+})
+
+test('outside git the session folder is the root', async ($, on) => {
+  wire(on, { remote: null, toplevel: '' })
+  expect(parse(await $.tool.call({ tool: 'mcp__vernier__mem_current_project' }))).toMatchObject({ root: '/w/app' })
 })
