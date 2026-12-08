@@ -57,5 +57,5 @@ echo 'ok'
 if [ "$run_evals" = 1 ]; then
   echo '== evals'
   # --scaffold runs each case's fixture.sh (files written in this repository).
-  claude plugin eval "$plugin" --scaffold --allow-tools mcp__vernier__about mcp__vernier__risk_assess mcp__vernier__odd_phase mcp__vernier__odd_status Edit Write Bash --ablation none --no-publish
+  claude plugin eval "$plugin" --scaffold --allow-tools mcp__vernier__about mcp__vernier__risk_assess mcp__vernier__odd_phase mcp__vernier__odd_status mcp__vernier__mem_save mcp__vernier__mem_search mcp__vernier__mem_context mcp__vernier__mem_get mcp__vernier__mem_session_summary Edit Write Bash --ablation none --no-publish
 fi

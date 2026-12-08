@@ -2,6 +2,7 @@ import { describe, expect, test } from 'claude-code/testing'
 import { MemoryStore, CONTENT_LIMIT } from '../hooks/lib/memory/store.js'
 import { MEMORY_TOOLS, HANDLERS, Memory, runMemoryTool, SNIPPET, SUMMARY_PREVIEW } from '../hooks/lib/memory/tools.js'
 import { fakeFs } from './fake-fs.ts'
+import { projectDirName } from '../hooks/lib/memory/project.js'
 
 let seed = 11
 const random = async () => {
@@ -21,6 +22,11 @@ function setup({ sessionId = 'S1', project = true, logLimit = 64, fs = fakeFs() 
   return { fs, stores, memory, call }
 }
 const save = (call, over = {}) => call('mem_save', { title: 'Chose JWT for auth', content: 'What: JWT tokens. Why: stateless.', type: 'decision', ...over })
+
+test('the memory-recall eval seeds the directory this key maps to', () => {
+  // evals/memory-recall/fixture.sh writes there; change both together.
+  expect(projectDirName('github.com/acme/shop')).toBe('github.com_acme_shop-913ae9ad')
+})
 
 describe('tool definitions', () => {
   test('every tool has a handler, a description and an object schema', () => {

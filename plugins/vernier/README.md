@@ -2,11 +2,11 @@
 
 Vernier is a Claude Code plugin that adds a disciplined engineering workflow on top of Claude Code: Organic Driven Development (ODD) first, then Receipt-Driven Development (RDD), with native memory and a native code index. It has zero third-party dependencies: everything runs on Claude Code's own primitives, its mods runtime and `git`.
 
-**Status: milestone M1 (ODD core) done; M2 (native memory) in progress: the memory tools work, the protocol that tells the model when to use them comes next.** What this build includes:
+**Status: milestone M1 (ODD core) done; M2 (native memory) in progress: memory tools and protocol work; export and import come next.** What this build includes:
 
-- **The ODD protocol at session start:** steps, task size, high-risk items, the Risk line and delegation rules.
+- **The ODD protocol at session start:** steps, task size, high-risk items, the Risk line, delegation rules and when to use memory.
 - **Three agents:** `odd-explorer` (read-only mapping), `odd-writer` (bounded edits inside allowed surfaces, test-first) and `odd-verifier` (independent checks for high-risk changes).
-- **Four skills:** `odd-tracking` (the feature document under `odd/tasks/`), `test-first`, `verify-method` and `work-unit-commits`.
+- **Five skills:** `odd-tracking` (the feature document under `odd/tasks/`), `test-first`, `verify-method`, `work-unit-commits` and `memory-protocol` (what to save, note and session-summary formats, recovery after a compaction).
 - **Commands:** `/vernier:status` lists the feature documents and their tasks; `/vernier:resume [feature]` picks tracked work back up where it stopped.
 - **Tools:**
   - `mcp__vernier__risk_assess` classifies the current change as passive, medium or high risk;
