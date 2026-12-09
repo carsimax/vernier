@@ -29,6 +29,8 @@ Reference documentation for building this Claude Code plugin: everything a plugi
 | [Decision: M5 memory](./decisions/m5-memory.md) | Native auto memory beats Vernier's memory: in real sessions it recalled every fact, while Vernier only searched when the prompt pointed at the past. Vernier's memory removed; the M2 records are superseded |
 | [Decision: M5 explorer](./decisions/m5-explorer.md) | `odd-explorer` kept: it ties native `Explore` on 18 checked questions and costs about 40% less, because `Explore` inherits the parent's model; answering inline cost more than delegating |
 | [Decision: M5 review](./decisions/m5-review.md) | `odd-verifier` removed: native `code-review` and plain sonnet found the same seeded defects at a fraction of the cost; high-risk changes now run `code-review` |
+| [Decision: M5 writer](./decisions/m5-writer.md) | `odd-writer` removed: `general-purpose` subagents tied it on two parallel units, and every brief carried the memory rule |
+| [Decision: M5 distribution](./decisions/m5-distribution.md) | Vernier leaves the plugin form: scripts install the core, agent, skills and Node hooks into `~/.claude` |
 | [Decision: M3 search spike](./decisions/m3-search-spike.md) | No code index: 120 runs on 20 structural questions (Go and TypeScript, Haiku and Sonnet) show Grep, Glob and Read accurate for 2k to 8k tokens per question; a search guide adds nothing |
 | [Decision: M3 inventory](./decisions/m3-inventory.md) | Superseded. Probe findings kept: in a worktree `$.session.repo().root` is the main tree, `info/exclude` is shared, `$.process.run` truncates at 4 MiB |
 | [Decision: M2 Engram](./decisions/m2-engram.md) | No import from Engram: Vernier's memory is a separate system; no SQLite reader needed |

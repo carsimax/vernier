@@ -4,31 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 # Vernier
 
-This repository is Vernier (plugin id `vernier`; commands appear as `/vernier:<command>`), a Claude Code plugin under construction. It re-implements Gentle-AI's engineering workflow (ODD in product phase 1, RDD in phase 2) plus native memory. Plan: `docs/roadmap.md` (milestones M0–M6).
+This repository is Vernier, a set of Claude Code files (core instructions, agent, skills, Node hooks) installed into `~/.claude` by script. It re-implements Gentle-AI's engineering workflow (ODD in product phase 1, RDD in phase 2) on top of Claude Code's native features. Plan: `docs/roadmap.md` (milestones M0–M7).
 
 ## Current state
 
-Product phase 1 is complete: milestones M0, M1, M2 (native memory, since replaced by Claude Code's auto memory in M5.1) and M4 (ODD integration) are done (`docs/decisions/m0-*.md` to `m4-*.md`), and M3 (native code index) was cancelled after a spike (`docs/decisions/m3-search-spike.md`). Next is M5 (refinement and hardening against native Claude Code features, ending with the 0.1.0 release), then M6 (RDD). The repository root is a marketplace (`.claude-plugin/marketplace.json`), and the plugin lives in `plugins/vernier/`: manifest, `hooks/vernier.js` (the mod), `instructions/core.md` (the always-on core, injected by a `SessionStart` hook and locked by `tests/core.lock`), `tests/`, `evals/`.
+Product phase 1 is complete (M0, M1, M2, M4; M3 cancelled). M5 measures every piece against Claude Code's native features: native memory (M5.1), native `code-review` (M5.3) and `general-purpose` subagents (M5.4) replaced Vernier's versions; `odd-explorer` stays (M5.2). Vernier is moving from a plugin to script installation (`docs/decisions/m5-distribution.md`, roadmap 5.12): until that lands, the working code is still the plugin in `plugins/vernier/` (`hooks/vernier.js`, `instructions/core.md` locked by `tests/core.lock`, `tests/`, `evals/`).
 
 ```sh
-scripts/check.sh                          # validate --strict, mod tests, core digest lock
-scripts/check.sh --eval                   # also the eval suite (real model calls)
-claude --plugin-dir plugins/vernier       # load the plugin for a session
+scripts/check.sh                          # current plugin checks (validate, mod tests, core lock)
 ```
 
-Editing `instructions/core.md` on purpose means updating its lock in the same commit: `git hash-object plugins/vernier/instructions/core.md > plugins/vernier/tests/core.lock`.
+Editing `plugins/vernier/instructions/core.md` on purpose means updating its lock in the same commit: `git hash-object plugins/vernier/instructions/core.md > plugins/vernier/tests/core.lock`.
 
 ## Design constraints
 
-These come from `docs/roadmap.md` § Principles and bind every change:
+These come from `docs/roadmap.md` § Principles (revised in `docs/decisions/m5-distribution.md`) and bind every change:
 
-- **Zero third-party dependencies.** Only Claude Code primitives (agents, skills, commands, hooks, output styles, mods), the mods runtime and its `$` API, and `git`. No npm or pip packages, binaries, Python or Node runtimes, network services or telemetry.
-- **The mods runtime is the engine.** Logic is mod JavaScript: files through `$.fs`, git through `$.process.run`, state through `$.store`, tools through `$.tool.register` with bodies at `tool.run`. Keep each hook under 10 s of its own CPU time and each file under 4 MiB (`docs/decisions/m0-runtime-limits.md`).
-- **Installed only as a plugin.** Never write to `~/.claude/CLAUDE.md` or `settings.json`; instructions reach the model through the plugin's `SessionStart` hook (user-tier mods cannot change the system prompt) and through each agent's own file.
+- **Minimal dependencies.** Claude Code primitives (CLAUDE.md, rules, agents, skills, hooks), plain Node with no npm packages for hooks and the installer, and `git`. No npm or pip packages, binaries, network services or telemetry.
+- **Installed by script, inside marked boundaries.** `install.sh` symlinks into `~/.claude` and backs up what it replaces; it edits `CLAUDE.md` and `settings.json` only inside Vernier's marked block and entries, and `uninstall.sh` removes exactly that. Tests and evals install into a temporary or fixture directory, never the real `~/.claude`; installing there needs the user's confirmation.
 - **Never set `bypassPermissions`.**
 - **Rewritten, not copied.** Re-express Gentle-AI and gentle-shell behaviour in our own words and code; credit upstream (MIT) in the README. cds-skills is exempt (same author), but its TUI skill's impeccable credit (`skills/tui/NOTICE.md`) must travel with it.
 - **Prompts follow `docs/prompting/`**, and each agent's model and effort follow `docs/decisions/agent-models.md` (subagent effort pinned to `medium` in frontmatter).
-- **Every behaviour is tested:** mod code by `claude plugin test`, prompt behaviour by `claude plugin eval`.
+- **Native first.** A piece survives only when an eval with and without it shows it beats Claude Code's native behaviour; a tie goes to native.
+- **Every behaviour is tested:** hook and installer code by `node --test`, prompt behaviour by evals.
 
 ## Knowledge base
 

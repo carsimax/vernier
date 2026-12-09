@@ -1,0 +1,5 @@
+Unit A (src/cart.js): add `totalsByCategory(items)`, returning an object that maps each category to the sum of its line totals, and `groupByCategory(items)`, returning an object that maps each category to its items in their original order.
+
+Unit B (src/search.js): add `uniqueBy(list, key)`, keeping the first item for each value of `item[key]` in order, and `debounce(fn, ms)`, returning a function that calls `fn` with the latest arguments once `ms` milliseconds pass without a new call.
+
+Both units: export the new functions from src/index.js as well, and add tests (`npm test`).

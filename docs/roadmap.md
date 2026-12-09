@@ -1,23 +1,20 @@
 # Implementation roadmap
 
-Goal: re-implement [Gentle-AI](./upstream/gentle-ai.md), together with the workflow enforcement of its companion [gentle-shell](./upstream/gentle-shell.md), as a single Claude Code plugin with **zero third-party dependencies**. Product phase 1 delivers ODD (Organic Driven Development); product phase 2 delivers RDD (Receipt-Driven Development). Engram is replaced by native memory. CodeGraph is not replaced: a spike showed Claude Code's own search answers structural questions accurately for a few thousand tokens ([M3](./decisions/m3-search-spike.md)).
+Goal: re-implement [Gentle-AI](./upstream/gentle-ai.md), together with the workflow enforcement of its companion [gentle-shell](./upstream/gentle-shell.md), as files installed into Claude Code's own configuration (CLAUDE.md, rules, agents, skills, hooks) with **minimal dependencies** ([M5 distribution](./decisions/m5-distribution.md)). Product phase 1 delivers ODD (Organic Driven Development); product phase 2 delivers RDD (Receipt-Driven Development). Engram is replaced by native memory. CodeGraph is not replaced: a spike showed Claude Code's own search answers structural questions accurately for a few thousand tokens ([M3](./decisions/m3-search-spike.md)).
 
-The project is **Vernier**, plugin id `vernier`; commands appear as `/vernier:<command>`. A vernier scale gives a precise reading on top of a coarse one, as ODD adds method on top of an agent that already works.
+The project is **Vernier**. A vernier scale gives a precise reading on top of a coarse one, as ODD adds method on top of an agent that already works.
 
 ## Principles
 
-1. **Zero third-party dependencies.** Allowed:
-   - Claude Code primitives: agents, skills, commands, hooks, output styles and mods ([components](./plugins/components.md));
-   - the mods runtime and its `$` API ([mods](./plugins/mods.md));
-   - `git`, which ODD already requires.
+> **Revised 2026-12-08 ([M5 distribution](./decisions/m5-distribution.md)).** Vernier is no longer a plugin. Principles 1 to 3 and 7 were rewritten for script installation; the plugin-era text is in the git history.
 
-   Not allowed: npm or pip packages, downloaded binaries, Python or Node as a runtime, network services, telemetry.
-2. **The mods runtime is the engine.** Mod code is JavaScript that runs inside Claude Code. It reaches files through `$.fs`, git through `$.process.run`, persistent state through `$.store`, and registers tools Claude can call with `$.tool.register`. That replaces the Go binary and the Engram MCP server.
-3. **Installed only as a plugin.** Nothing is written into `~/.claude/CLAUDE.md` or `settings.json`. Instructions reach the model through mod `prompt.section` or `SessionStart` context ([components: memory and rules](./plugins/components.md#memory-and-rules)).
-4. **No permission bypass.** Unlike upstream, the plugin never sets `bypassPermissions`. It may document recommended allow rules ([permissions](./claude-code/permissions.md)).
+1. **Minimal dependencies.** Allowed: Claude Code primitives (CLAUDE.md, rules, agents, skills, hooks), plain Node with no npm packages for hooks and the installer, and `git`. Not allowed: npm or pip packages, downloaded binaries, network services, telemetry.
+2. **Hooks are the engine.** Runtime behaviour is classic Claude Code hooks in `settings.json`, written in Node.
+3. **Installed by script, inside marked boundaries.** `install.sh` symlinks Vernier's files into `~/.claude`, backs up what it would replace, and edits `CLAUDE.md` and `settings.json` only inside Vernier's marked block and entries. `uninstall.sh` removes exactly that.
+4. **No permission bypass.** Unlike upstream, Vernier never sets `bypassPermissions`. It may document recommended allow rules ([permissions](./claude-code/permissions.md)).
 5. **Rewritten, not copied.** We re-express upstream behaviour in our own words and code. Upstream is MIT; credit it in the README.
 6. **Prompts follow the knowledge base.** Agents, skills and injected sections follow [prompting](./prompting/README.md), and each agent's model is chosen per [choosing a model](./models/choosing.md).
-7. **Every behaviour is tested.** Mod code is covered by `claude plugin test`, prompt behaviour by `claude plugin eval` ([lifecycle](./plugins/lifecycle.md)).
+7. **Every behaviour is tested.** Hook and installer code by `node --test`; prompt behaviour by Vernier's eval runner, which installs into a fixture repository's `.claude/` and runs `claude -p`.
 
 ## Gentle-AI → native mapping
 
@@ -152,7 +149,7 @@ Method for each comparison: the same eval cases run in three arms, five runs eac
 | 5.1 | Memory: `mem_*` tools and the memory protocol. **Done: native wins.** Auto memory recalled every fact in every run, while Vernier's pull-based recall missed facts a task needed without naming them; Vernier's memory removed ([M5.1](./decisions/m5-memory.md)) | Auto memory (`MEMORY.md` and memory files) | Three-arm evals on saving, recall in a new session and recall after compaction; decision record |
 | 5.2 | `odd-explorer`. **Done: Vernier keeps it.** It ties native `Explore` on correctness (0.989 each on 18 questions), costs about 40% less, because `Explore` inherits the parent's model and a plugin cannot pin it ([M5.2](./decisions/m5-explorer.md)) | The built-in Explore subagent | Three-arm evals on mapping questions (answer correctness, tokens); decision record |
 | 5.3 | `odd-verifier`, `risk_assess`, the Risk line and the settle reminder. **Done: native `code-review` replaces `odd-verifier`** ([M5.3](./decisions/m5-review.md)); the Risk line and the reminder stay, pointed at `code-review` | `/code-review`, `/security-review` | Three-arm evals on seeded high-risk changes; decision record |
-| 5.4 | `odd-writer` and writer admission | General-purpose subagent with `isolation: worktree` | Three-arm evals on parallel units and on overlapping surfaces; decision record |
+| 5.4 | `odd-writer` and writer admission. **Done: native wins.** `general-purpose` subagents tied it (4/4 each, and every brief carried the memory rule); writer and admission removed ([M5.4](./decisions/m5-writer.md)) | General-purpose subagent with `isolation: worktree` | Three-arm evals on parallel units and on overlapping surfaces; decision record |
 | 5.5 | Feature document, `odd-tracking`, `/vernier:resume`, `/vernier:status` | Plan mode with its plan file, native tasks, `--continue`/`--resume` | Three-arm resume evals, including the phase-1 exit run; decision record |
 | 5.6 | Destructive-command guard | Permission `deny` rules, sandbox, auto mode | Three-arm evals on destructive commands and secret reads; decision record |
 | 5.7 | The core's delegation threshold (inline by default, delegate past about 3 lookups), which cost more than delegating to the haiku explorer in [M5.2](./decisions/m5-explorer.md); runtime notices (exploration budget, context backstop, commit slice, conflict markers) and the model guard | Auto-compact, context warnings, agent `model:` frontmatter | Per-notice ablation; decision record |
@@ -160,6 +157,7 @@ Method for each comparison: the same eval cases run in three arms, five runs eac
 | 5.9 | Skills `issue-creation`, `comment-writer` | None (measured without Vernier in [M4.3](./decisions/m4-skills.md)) | The cds-skills arm added; decision record updated |
 | 5.10 | Hardening of what survives | — | Failure-mode tests for every hook: git missing, timeouts, large repositories, worktrees, degraded mode, `claude -p`; no guard fails open on an error |
 | 5.11 | Release 0.1.0 (ODD) | — | Descriptions match what ships, install guide verified from GitHub in an isolated config, changelog, `v0.1.0` tag and GitHub release (each public step confirmed by the user) |
+| 5.12 | Script installation ([M5 distribution](./decisions/m5-distribution.md)) | — | A `claude/` tree mirroring `~/.claude`, `install.sh` and `uninstall.sh` tested on a temporary target; the `Stop` reminder hook; an eval runner; `plugins/` and the marketplace removed; installed into the real `~/.claude` once the user confirms |
 
 **Exit:** each piece is kept, replaced by a native feature, or removed, with a record; the full eval suite and the hardening tests pass; 0.1.0 is published.
 
